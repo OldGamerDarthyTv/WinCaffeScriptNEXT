@@ -7,11 +7,13 @@
 // la sicurezza COM per prima cosa, poi crea il punto con l'API nativa e lo legge con WMI.
 //
 // Comandi (una riga JSON su stdout, sempre):
-//   create   --description <testo>                     crea il punto (BEGIN/END_SYSTEM_CHANGE)
+//   create   --description <testo> [--wait <s>]        crea il punto (BEGIN/END_SYSTEM_CHANGE) e resta attivo finche
+//                                                      Windows lo pubblica (default 180 s; 0 = non attendere)
 //   find     --description <testo> [--sequence <n>]     elenca i punti con quella descrizione
 //   selftest                                            prova COM + WMI senza modificare nulla
 // Codici di uscita: 0 ok, 2 uso errato, 10 BEGIN rifiutato (nessun punto creato), 11 errore dopo BEGIN,
-//                   12 sicurezza COM non impostabile, 13 lettura WMI non riuscita.
+//                   12 sicurezza COM non impostabile, 13 lettura WMI non riuscita,
+//                   14 punto creato ma non comparso nell'elenco entro l'attesa.
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -21,7 +23,7 @@ namespace WinCaffe.RestorePointHelper;
 
 internal static class Program
 {
-    private const int ExitOk = 0, ExitUsage = 2, ExitBeginFailed = 10, ExitAfterBegin = 11, ExitSecurity = 12, ExitWmi = 13;
+    private const int ExitOk = 0, ExitUsage = 2, ExitBeginFailed = 10, ExitAfterBegin = 11, ExitSecurity = 12, ExitWmi = 13, ExitNotPublished = 14;
 
     private static int Main(string[] args)
     {
@@ -40,7 +42,11 @@ internal static class Program
                     string? description = Option(args, "--description");
                     if (string.IsNullOrWhiteSpace(description) || description.Length > 255)
                         return Fail(command, ExitUsage, "RestoreHelperUsage", "descrizione mancante o piu lunga di 255 caratteri.");
-                    return Create(description);
+                    int waitSeconds = 180;
+                    string? waitText = Option(args, "--wait");
+                    if (waitText is not null && (!int.TryParse(waitText, out waitSeconds) || waitSeconds < 0 || waitSeconds > 600))
+                        return Fail(command, ExitUsage, "RestoreHelperUsage", "--wait deve essere un numero di secondi tra 0 e 600.");
+                    return Create(description, waitSeconds);
                 }
                 case "find":
                 {
@@ -65,8 +71,14 @@ internal static class Program
         }
     }
 
-    private static int Create(string description)
+    // HF2 (15/12/2026): dopo la creazione Windows completa il punto in background DENTRO il processo che l'ha chiesto
+    // (eventi Microsoft-Windows-System-Restore 8300/8301/8302 "Scoping" della copia shadow). Se il processo si chiude
+    // subito, l'operazione si interrompe (VSS 8193 "QueryFullProcessImageNameW ... Handle non valido") e Windows scarta il
+    // punto: creazione "riuscita" (evento 8194) ma punto assente dall'elenco. Per questo l'helper resta vivo finche il punto
+    // e nell'elenco e l'analisi risulta completata, entro un tempo massimo.
+    private static int Create(string description, int waitSeconds)
     {
+        DateTime startUtc = DateTime.UtcNow.AddSeconds(-2);
         SrClient.Result begin = SrClient.Begin(description);
         if (!begin.Ok)
         {
@@ -81,12 +93,42 @@ internal static class Program
             return Fail("create", ExitAfterBegin, "RestoreFailed", $"chiusura del punto di ripristino non riuscita (sequenza {begin.Sequence}, {Win32Message(end.Status)}, codice {end.Status}).", end.Status);
         if (begin.Sequence <= 0)
             return Fail("create", ExitAfterBegin, "RestoreUnconfirmed", "Windows non ha restituito un numero di sequenza valido.");
+
+        // Attesa della pubblicazione: punto visibile in WMI + analisi (Scoping) completata.
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        bool listed = false;
+        bool? scoped = null;
+        double listedAt = 0;
+        while (waitSeconds > 0 && clock.Elapsed.TotalSeconds < waitSeconds)
+        {
+            if (!listed)
+            {
+                try
+                {
+                    listed = Wmi.ReadRestorePoints().Any(p => p.Description == description && p.Sequence == begin.Sequence);
+                    if (listed) listedAt = clock.Elapsed.TotalSeconds;
+                }
+                catch { /* WMI momentaneamente occupato: si riprova */ }
+            }
+            if (scoped != true) scoped = RestoreEvents.ScopingCompletedSince(startUtc);
+            // Fine attesa: punto in elenco e analisi completata. Se il registro eventi non e leggibile,
+            // si lascia comunque un margine di 20 secondi dopo la comparsa del punto.
+            if (listed && (scoped == true || (scoped is null && clock.Elapsed.TotalSeconds - listedAt >= 20))) break;
+            Thread.Sleep(1000);
+        }
+        if (waitSeconds > 0 && !listed)
+            return Fail("create", ExitNotPublished, "RestoreNotPublished",
+                $"Windows ha creato il punto (sequenza {begin.Sequence}) ma non lo mostra nell'elenco dopo {waitSeconds} secondi.");
+
         Write(w =>
         {
             w.WriteBoolean("Ok", true);
             w.WriteString("Command", "create");
             w.WriteNumber("Sequence", begin.Sequence);
             w.WriteString("Description", description);
+            w.WriteBoolean("Listed", listed);
+            if (scoped is null) w.WriteNull("Scoped"); else w.WriteBoolean("Scoped", scoped.Value);
+            w.WriteNumber("WaitedSeconds", Math.Round(clock.Elapsed.TotalSeconds, 1));
         });
         return ExitOk;
     }
@@ -128,6 +170,8 @@ internal static class Program
             w.WriteString("OperatingSystem", caption);
             w.WriteBoolean("Packaged", Packaging.IsPackaged());
             w.WriteBoolean("Elevated", Environment.IsPrivilegedProcess);
+            bool? scoping = RestoreEvents.ScopingCompletedSince(DateTime.UtcNow.AddDays(-1));
+            if (scoping is null) w.WriteNull("ScopingEventsLast24h"); else w.WriteBoolean("ScopingEventsLast24h", scoping.Value);
         });
         return ExitOk;
     }
@@ -231,6 +275,44 @@ internal static class SrClient
         var info = new RestorePointInfo { dwEventType = EndSystemChange, dwRestorePtType = ApplicationInstall, llSequenceNumber = sequence, szDescription = description };
         bool ok = SRSetRestorePointW(ref info, out StateMgrStatus status);
         return new Result(ok && status.nStatus == 0, status.nStatus, sequence);
+    }
+}
+
+// Registro eventi Application (wevtapi, nessun pacchetto NuGet): l'analisi della copia shadow del nuovo punto
+// e conclusa quando Microsoft-Windows-System-Restore scrive 8301/8302 ("Scoping completed").
+internal static class RestoreEvents
+{
+    private const int EvtQueryChannelPath = 0x1, ErrorNoMoreItems = 259;
+
+    [DllImport("wevtapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr EvtQuery(IntPtr session, string path, string query, int flags);
+
+    [DllImport("wevtapi.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool EvtNext(IntPtr resultSet, int eventsSize, [Out] IntPtr[] events, int timeout, int flags, out int returned);
+
+    [DllImport("wevtapi.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool EvtClose(IntPtr handle);
+
+    /// <returns>true se l'analisi risulta completata, false se non ancora, null se il registro non e leggibile.</returns>
+    public static bool? ScopingCompletedSince(DateTime sinceUtc)
+    {
+        string query = "*[System[Provider[@Name='Microsoft-Windows-System-Restore'] and (EventID=8301 or EventID=8302) and " +
+                       "TimeCreated[@SystemTime>='" + sinceUtc.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture) + "']]]";
+        IntPtr results = EvtQuery(IntPtr.Zero, "Application", query, EvtQueryChannelPath);
+        if (results == IntPtr.Zero) return null;
+        try
+        {
+            var events = new IntPtr[1];
+            if (EvtNext(results, 1, events, 0, 0, out int returned) && returned > 0)
+            {
+                EvtClose(events[0]);
+                return true;
+            }
+            return Marshal.GetLastWin32Error() == ErrorNoMoreItems ? false : null;
+        }
+        finally { EvtClose(results); }
     }
 }
 

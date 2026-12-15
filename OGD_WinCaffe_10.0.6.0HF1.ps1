@@ -1,7 +1,7 @@
 ﻿#Requires -Version 7.7
 <#
 ═══════════════════════════════════════════════════════════════════════════════
-OGD WinCaffe NEXT v10.0.6.0
+OGD WinCaffe NEXT v10.0.6.0 HF1
 
  Sistema Definitivo di Ottimizzazione Windows 11 per Gaming
 
@@ -10,6 +10,10 @@ OGD WinCaffe NEXT v10.0.6.0
  │ by OldGamerDarthy Official                                  │
  │ OGD Team - Original Gaming Design                           │
  └─────────────────────────────────────────────────────────────┘
+
+NOVITA v10.0.6.0 HF1 (hotfix, 15/12/2026):
+- Nome dei punti di ripristino e schermate con la versione giusta (erano rimaste scritte v10.0.5.0).
+- Controllo aggiornamenti: legge versioni a 4 numeri con hotfix (es. 10.0.6.0 HF1 piu nuova di 10.0.6.0).
 
 NOVITA v10.0.6.0:
    Solo PowerShell 7.7 (anche dal Microsoft Store); punto di ripristino con API di Windows + verifica CIM
@@ -74,6 +78,15 @@ $script:OgdRequiredModules = @(
     'scripts\WinCaffe.Trace.ps1','scripts\WinCaffe.Safety.ps1','scripts\WinCaffe.RestorePoint.ps1',
     'scripts\WinCaffe.FeatureControl.Core.ps1','scripts\Core\WinCaffe.RuntimeSupport.cs',
     'scripts\Core\Ogd.ProfileRouting.ps1','scripts\Profiles\Ogd.Laptop.ps1','scripts\WinCaffe.AdaptiveIo.ps1','scripts\WinCaffe.HardwareProfile.ps1','scripts\Core\WinCaffe.RestorePointHelper.exe','VERSION.json')
+# Bug bash HF2: scelte solo numerate. Restituisce 'S' (1) oppure 'N' (qualsiasi altra risposta: la scelta sicura).
+# Read-Host NON qualificato apposta: dentro l'app Run-WinCaffe-Action.ps1 lo sostituisce e risponde da solo
+# ('S' alle conferme sicure, 'N' a riavvio/ripristino/download...), quindi 'S'/'s' restano accettate.
+function Read-OgdConfirm {
+    param([Parameter(Mandatory)][string]$Question)
+    $answer = Read-Host ($Question.TrimEnd() + '  [1] Si  [2] No')
+    if ($null -ne $answer -and $answer.Trim() -in @('1','S','s')) { return 'S' }
+    return 'N'
+}
 function Write-OgdConsoleFailure {
     param([System.Management.Automation.ErrorRecord]$Failure, [string]$LogDirectory = '')
     if(-not $LogDirectory){ $LogDirectory = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'OGD Productions\WinCaffeNext\logs' }
@@ -304,7 +317,7 @@ function Set-OgdTaskbarButtonHidden {
     if($null -ne $current -and [int]$current -eq 0){ return }
     try { Set-ItemProperty -LiteralPath $Key -Name $Name -Value 0 -Type DWord -Force -ErrorAction Stop }
     catch {
-        $denied = $_.Exception -is [UnauthorizedAccessException] -or $_.Exception.InnerException -is [UnauthorizedAccessException] -or $_.CategoryInfo.Category -eq 'PermissionDenied' -or $_.Exception.Message -match 'unauthorized\non autorizzat\accesso negato\access is denied'
+        $denied = $_.Exception -is [UnauthorizedAccessException] -or $_.Exception.InnerException -is [UnauthorizedAccessException] -or $_.CategoryInfo.Category -eq 'PermissionDenied' -or $_.Exception.Message -match 'unauthorized|non autorizzat|accesso negato|access is denied'
         if(-not $denied){ throw }
         Microsoft.PowerShell.Utility\Write-Host ("    ! " + $Label + ": Windows protegge questa impostazione e non la lascia cambiare agli script.") -ForegroundColor Yellow
         Microsoft.PowerShell.Utility\Write-Host ("      Per nasconderlo: " + $SettingsPath + ".") -ForegroundColor Yellow
@@ -317,7 +330,7 @@ function Set-OgdTaskbarWidgetsHidden {
     try {
         Set-ItemProperty -LiteralPath $Key -Name 'TaskbarDa' -Value 0 -Type DWord -Force -ErrorAction Stop
     } catch {
-        $denied = $_.Exception -is [UnauthorizedAccessException] -or $_.Exception.InnerException -is [UnauthorizedAccessException] -or $_.CategoryInfo.Category -eq 'PermissionDenied' -or $_.Exception.Message -match 'unauthorized\non autorizzat\accesso negato\access is denied'
+        $denied = $_.Exception -is [UnauthorizedAccessException] -or $_.Exception.InnerException -is [UnauthorizedAccessException] -or $_.CategoryInfo.Category -eq 'PermissionDenied' -or $_.Exception.Message -match 'unauthorized|non autorizzat|accesso negato|access is denied'
         if(-not $denied){ throw }
         Microsoft.PowerShell.Utility\Write-Host '    ! Pulsante Widget: Windows protegge questa impostazione e non la lascia cambiare agli script.' -ForegroundColor Yellow
         Microsoft.PowerShell.Utility\Write-Host '      Per nasconderlo: Impostazioni > Personalizzazione > Barra delle applicazioni > Widget (disattiva).' -ForegroundColor Yellow
@@ -673,9 +686,9 @@ if ('WinCaffeScriptTrace' -as [type]) { [WinCaffeScriptTrace]::Enqueue($__wcLine
 }
 # End WinCaffe function trace
 if($script:OgdTargetIsWindows10){
-        return '[Y] WINDOWS 10'
+        return '[29] WINDOWS 10'
     }
-    return '[Y] WIN11 EXTRA'
+    return '[29] WIN11 EXTRA'
 }
 
 function Get-OgdAdaptiveBannerPathLabel {
@@ -704,15 +717,15 @@ if ('WinCaffeScriptTrace' -as [type]) { [WinCaffeScriptTrace]::Enqueue($__wcLine
 }
 # End WinCaffe function trace
 if($script:OgdTargetIsWindows10){
-        return '[Y] WIN10'
+        return '[29] WIN10'
     }
     if($script:OgdTargetIs25H2OrLater){
-        return '[Y] WIN11+'
+        return '[29] WIN11+'
     }
     if($script:OgdTargetIs24H2OrLater){
-        return '[Y] WIN11 24H2'
+        return '[29] WIN11 24H2'
     }
-    return '[Y] WIN11'
+    return '[29] WIN11'
 }
 
 function Get-OgdAdaptiveBetaLabel {
@@ -741,9 +754,9 @@ if ('WinCaffeScriptTrace' -as [type]) { [WinCaffeScriptTrace]::Enqueue($__wcLine
 }
 # End WinCaffe function trace
 if($script:OgdTargetIs25H2OrLater){
-        return '[B] BETA 25H2+'
+        return '[28] BETA 25H2+'
     }
-    return '[B] BETA (solo 25H2+)'
+    return '[28] BETA (solo 25H2+)'
 }
 
 
@@ -848,7 +861,7 @@ if(-not $script:OgdTargetWindowsFamily){
         Write-Warning ("{0}: target attuale {1} non compatibile con questo ramo ({2})" -f $ActionName,(Get-OgdTargetLabel),$Requirement)
         # Massimo 2 tentativi di cambio target per evitare stack overflow
         if($_Depth -lt 2){
-            $changeTarget = Read-Host "  Vuoi cambiare target Windows adesso? (S/N)"
+            $changeTarget = Read-OgdConfirm "  Vuoi cambiare target Windows adesso?"
             if($changeTarget -in @('S','s','Y','y')){
                 Select-OgdWindowsProfileTarget
                 if(-not $script:OgdPcType){ Select-OgdPcType }
@@ -1661,7 +1674,7 @@ if($null -eq $Content){ $Content = '' }
 
 function Show-OgdStartupIntro {
     param(
-        [string]$Version = '10.0.6.0',
+        [string]$Version = '10.0.6.0 HF1',
         [double]$DurationSeconds = 1.5
     )
     
@@ -1718,11 +1731,11 @@ if($env:OGD_FAST_BOOT -eq '1' -or $env:OGD_SKIP_INTRO -eq '1'){ return }
 #  DISCLAIMER E CREDITI
 # ═════════════════════════════════════════════════════════════════════════════
 
-Show-OgdStartupIntro -Version '10.0.6.0'
+Show-OgdStartupIntro -Version '10.0.6.0 HF1'
 
 Clear-Host
 Write-Host "`n  ╔═══════════════════════════════════════════════════════╗" -F Cyan
-Write-Host "  ║    OGD WinCaffe NEXT v10.0.5.0 - DISCLAIMER & CREDITI   ║" -F Cyan
+Write-Host "  ║    OGD WinCaffe NEXT v10.0.6.0 HF1 - DISCLAIMER & CREDITI║" -F Cyan
 Write-Host "  ╚═══════════════════════════════════════════════════════╝`n" -F Cyan
 
 Write-Host "  INFORMAZIONI IMPORTANTI:`n" -F Yellow
@@ -1747,7 +1760,7 @@ Write-Host "     • Speedguide.net — TCP Optimizer" -F White
 Write-Host "       Impostazioni TCP/IP gaming (RSC, CTCP, RTO, ACK, QoS)" -F DarkGray
 Write-Host "       https://www.speedguide.net/tcpoptimizer.php" -F DarkGray
 Write-Host "     • Resplendence Software — LatencyMon" -F White
-Write-Host "       Strumento analisi DPC latency (menu [L])" -F DarkGray
+Write-Host "       Strumento analisi DPC latency (menu [22])" -F DarkGray
 Write-Host "       https://www.resplendence.com/latencymon" -F DarkGray
 Write-Host "     • WinScript (flick9000 / Francesco) — Tweaks privacy/telemetry" -F White
 Write-Host "       Base del debloat e di parte dei tweak privacy integrati nello script" -F DarkGray
@@ -1793,13 +1806,13 @@ Write-Host "  ══════════════════════
 
 Write-Host "  COMMUNITY & SUPPORTO:" -F Cyan
 Write-Host "     Discord OGD: https://discord.gg/9Dvr7wkafC" -F White
-$discordChoice = if($WizardSkipDiscord){ 'N' } else { Read-Host "  Vuoi aprire il server Discord? (S/N)" }
+$discordChoice = if($WizardSkipDiscord){ 'N' } else { Read-OgdConfirm "  Vuoi aprire il server Discord?" }
 if($discordChoice -in @("S","s")){
     Start-Process "https://discord.gg/9Dvr7wkafC"
     Write-Host "  ✓ Browser aperto — benvenuto nel server!`n" -F Green
 }
 
-$accept = if($WizardAcceptTerms){ 'S' } else { Read-Host "  Accetti i termini e vuoi proseguire? (S/N)" }
+$accept = if($WizardAcceptTerms){ 'S' } else { Read-OgdConfirm "  Accetti i termini e vuoi proseguire?" }
 
 if($accept -notin @("S","s")){
     Write-Host "`n  Script terminato. Grazie!`n" -F Yellow
@@ -1868,19 +1881,19 @@ if ('WinCaffeScriptTrace' -as [type]) { [WinCaffeScriptTrace]::Enqueue($__wcLine
 }
 # End WinCaffe function trace
 if([string]::IsNullOrWhiteSpace($VersionText)){
-        return [pscustomobject]@{ Major=0; Minor=0; Patch=0; Hotfix=0; Original='' }
+        return [pscustomobject]@{ Major=0; Minor=0; Patch=0; Revision=0; Hotfix=0; Original='' }
     }
     $normalized = $VersionText.Trim()
-    if($normalized -match '^(?<maj>\d+)\.(?<min>\d+)\.(?<pat>\d+)(?:(?:HF|HotFix)(?<hf>\d+))?$'){
+    if($normalized -match '^(?<maj>\d+)\.(?<min>\d+)\.(?<pat>\d+)(?:\.(?<rev>\d+))?\s*(?:(?:HF|HotFix)(?<hf>\d+))?$'){
         return [pscustomobject]@{
             Major    = [int]$Matches['maj']
             Minor    = [int]$Matches['min']
-            Patch    = [int]$Matches['pat']
+            Patch    = [int]$Matches['pat']; Revision = $(if($Matches['rev']){ [int]$Matches['rev'] } else { 0 })
             Hotfix   = if($Matches['hf']){ [int]$Matches['hf'] } else { 0 }
             Original = $normalized
         }
     }
-    return [pscustomobject]@{ Major=0; Minor=0; Patch=0; Hotfix=0; Original=$normalized }
+    return [pscustomobject]@{ Major=0; Minor=0; Patch=0; Revision=0; Hotfix=0; Original=$normalized }
 }
 
 function Compare-OgdVersions {
@@ -1914,7 +1927,7 @@ if ('WinCaffeScriptTrace' -as [type]) { [WinCaffeScriptTrace]::Enqueue($__wcLine
 # End WinCaffe function trace
 $left  = Convert-OgdVersionObject $LeftVersion
     $right = Convert-OgdVersionObject $RightVersion
-    foreach($part in 'Major','Minor','Patch','Hotfix'){
+    foreach($part in 'Major','Minor','Patch','Revision','Hotfix'){
         if($left.$part -gt $right.$part){ return 1 }
         if($left.$part -lt $right.$part){ return -1 }
     }
@@ -1987,7 +2000,7 @@ $repo = Get-OgdOfficialRepoMetadata
         $candidates = @()
         foreach($item in @($items)){
             if($item.type -ne 'file'){ continue }
-            if($item.name -match '^OGD_WinCaffe_(?<ver>\d+\.\d+\.\d+(?:(?:HF|HotFix)\d+)?)\.ps1$'){
+            if($item.name -match '^OGD_WinCaffe_(?<ver>\d+\.\d+\.\d+(?:\.\d+)?(?: ?(?:HF|HotFix)\d+)?)\.ps1$'){
                 $commitInfo = Get-OgdOfficialRepoFileCommitInfo -FileName $item.name
                 $candidates += [pscustomobject]@{
                     Name            = $item.name
@@ -2071,10 +2084,10 @@ if ('WinCaffeScriptTrace' -as [type]) { [WinCaffeScriptTrace]::Enqueue($__wcLine
 try{
         if($PSCommandPath -and (Test-Path $PSCommandPath)){
             $content = Get-Content -LiteralPath $PSCommandPath -Raw -EA SilentlyContinue
-            if($content -match "Show-OgdStartupIntro -Version '(\d+\.\d+\.\d+(?:(?:HF|HotFix)\d+)?)'"){
+            if($content -match "Show-OgdStartupIntro -Version '(\d+\.\d+\.\d+(?:\.\d+)?(?: ?(?:HF|HotFix)\d+)?)'"){
                 return $Matches[1]
             }
-            if($content -match "OGD WinCaffe NEXT v(\d+\.\d+\.\d+(?:(?:HF|HotFix)\d+)?)"){
+            if($content -match "OGD WinCaffe NEXT v(\d+\.\d+\.\d+(?:\.\d+)?(?: ?(?:HF|HotFix)\d+)?)"){
                 return $Matches[1]
             }
         }
@@ -2082,9 +2095,9 @@ try{
     try{
         if($PSCommandPath){
             $leaf = Split-Path $PSCommandPath -Leaf
-            if($leaf -match '^OGD_WinCaffe_(?<ver>\d+\.\d+\.\d+(?:TEST\d+)?(?:(?:HF|HotFix)\d+)?)(?:_[A-Za-z0-9_-]+)?\.ps1$'){
+            if($leaf -match '^OGD_WinCaffe_(?<ver>\d+\.\d+\.\d+(?:\.\d+)?(?:TEST\d+)?(?:(?:HF|HotFix)\d+)?)(?:_[A-Za-z0-9_-]+)?\.ps1$'){
                 $rawVersion = $Matches['ver']
-                if($rawVersion -match '^(?<base>\d+\.\d+\.\d+)(?:TEST\d+)?(?<hf>(?:HF|HotFix)\d+)?$'){
+                if($rawVersion -match '^(?<base>\d+\.\d+\.\d+(?:\.\d+)?)(?:TEST\d+)?(?<hf>(?:HF|HotFix)\d+)?$'){
                     return ($Matches['base'] + ($(if($Matches['hf']){$Matches['hf']}else{''})))
                 }
                 return $rawVersion
@@ -2126,16 +2139,16 @@ if ('WinCaffeScriptTrace' -as [type]) { [WinCaffeScriptTrace]::Enqueue($__wcLine
 try{
         if([string]::IsNullOrWhiteSpace($Path) -or -not (Test-Path $Path)){ return $FallbackVersion }
         $content = Get-Content -LiteralPath $Path -Raw -EA SilentlyContinue
-        if($content -match "Show-OgdStartupIntro -Version '(\d+\.\d+\.\d+(?:(?:HF|HotFix)\d+)?)'"){
+        if($content -match "Show-OgdStartupIntro -Version '(\d+\.\d+\.\d+(?:\.\d+)?(?: ?(?:HF|HotFix)\d+)?)'"){
             return $Matches[1]
         }
-        if($content -match "OGD WinCaffe NEXT v(\d+\.\d+\.\d+(?:(?:HF|HotFix)\d+)?)"){
+        if($content -match "OGD WinCaffe NEXT v(\d+\.\d+\.\d+(?:\.\d+)?(?: ?(?:HF|HotFix)\d+)?)"){
             return $Matches[1]
         }
         $leaf = Split-Path $Path -Leaf
-        if($leaf -match '^OGD_WinCaffe_(?<ver>\d+\.\d+\.\d+(?:TEST\d+)?(?:(?:HF|HotFix)\d+)?)(?:_[A-Za-z0-9_-]+)?\.ps1$'){
+        if($leaf -match '^OGD_WinCaffe_(?<ver>\d+\.\d+\.\d+(?:\.\d+)?(?:TEST\d+)?(?:(?:HF|HotFix)\d+)?)(?:_[A-Za-z0-9_-]+)?\.ps1$'){
             $rawVersion = $Matches['ver']
-            if($rawVersion -match '^(?<base>\d+\.\d+\.\d+)(?:TEST\d+)?(?<hf>(?:HF|HotFix)\d+)?$'){
+            if($rawVersion -match '^(?<base>\d+\.\d+\.\d+(?:\.\d+)?)(?:TEST\d+)?(?<hf>(?:HF|HotFix)\d+)?$'){
                 return ($Matches['base'] + ($(if($Matches['hf']){$Matches['hf']}else{''})))
             }
             return $rawVersion
@@ -2628,12 +2641,12 @@ function Install-OgdVerifiedFile {
 #  AUTO-UPDATE CHECK
 # ═════════════════════════════════════════════════════════════════════════════
 
-$currentVersion = Get-OgdCurrentScriptVersion -FallbackVersion '10.0.6.0'
+$currentVersion = Get-OgdCurrentScriptVersion -FallbackVersion '10.0.6.0 HF1'
 $installedScript = 'C:\Program Files\OGD\OGD_WinCaffe_ULTIMATE.ps1'
 if(-not (Test-Path $installedScript)){ $installedScript = '' }
 
 if(-not $currentVersion -or $currentVersion -eq '0.0.0'){
-    $currentVersion = Get-OgdScriptVersionFromPath -Path $PSCommandPath -FallbackVersion '10.0.6.0'
+    $currentVersion = Get-OgdScriptVersionFromPath -Path $PSCommandPath -FallbackVersion '10.0.6.0 HF1'
 }
 
 if(-not [string]::IsNullOrWhiteSpace($installedScript)){
@@ -2675,7 +2688,7 @@ if (Get-OgdNetworkConsent -Purpose 'controllo aggiornamenti dello script' -Desti
 
 if($false -and (Test-Path $installedScript)){
     $installedContent=Get-Content $installedScript -Raw
-    if($installedContent -match 'OGD WinCaffe NEXT v(\d+\.\d+\.\d+(?:(?:HF|HotFix)\d+)?)'){
+    if($installedContent -match 'OGD WinCaffe NEXT v(\d+\.\d+\.\d+(?:\.\d+)?(?: ?(?:HF|HotFix)\d+)?)'){
         $installedVersion=$Matches[1]
 
         if((Compare-OgdVersions -LeftVersion $currentVersion -RightVersion $installedVersion) -gt 0){
@@ -2696,7 +2709,7 @@ if($false -and (Test-Path $installedScript)){
                 Write-Host "   3. Lo script si aggiornera automaticamente`n" -F DarkGray
                 Start-Sleep 3
             } else {
-                if((Read-Host "  Aggiornare script installato? (S/N)") -in @("S","s")){
+                if((Read-OgdConfirm "  Aggiornare script installato?") -in @("S","s")){
                     Copy-Item $PSCommandPath $installedScript -Force
                     Write-Host "  ✓ Script aggiornato a v$currentVersion!" -F Green
                     # Copia anche il timer se presente
@@ -2724,7 +2737,7 @@ if($false -and (Test-Path $installedScript)){
 
 Clear-Host
 Write-Host "`n  ╔═══════════════════════════════════════════════════════╗" -F Cyan
-Write-Host "  ║         OGD WinCaffe NEXT v10.0.5.0 - Installazione     ║" -F Cyan
+Write-Host "  ║         OGD WinCaffe NEXT v10.0.6.0 HF1 - Installazione ║" -F Cyan
 Write-Host "  ╚═══════════════════════════════════════════════════════╝`n" -F Cyan
 
 Write-Host "  [1] INSTALLA - Aggiungi comando 'wincaffe' globale" -F Green
@@ -2897,7 +2910,7 @@ try {
     Clear-Host
     Write-Host "`n  DISINSTALLAZIONE OGD WINCAFFE NEXT`n" -F Red
     
-    if((Read-Host "  Confermi disinstallazione? (S/N)") -notin @("S","s")){exit}
+    if((Read-OgdConfirm "  Confermi disinstallazione?") -notin @("S","s")){exit}
     
     $installDir="C:\Program Files\OGD"
     $scriptDest="$installDir\OGD_WinCaffe_ULTIMATE.ps1"
@@ -3058,7 +3071,7 @@ if ('WinCaffeScriptTrace' -as [type]) { [WinCaffeScriptTrace]::Enqueue($__wcLine
 Clear-Host
     Write-Host ""
     Write-Host "  +--------------------------------------------------------------------+" -F DarkGray
-    Write-Host "  | WINCAFFE NEXT 10.0.6.0         | APP 1.0.46.0 Build 4 HF1              |" -F Black -BackgroundColor Gray
+    Write-Host "  | WINCAFFE NEXT 10.0.6.0 HF1     | APP 1.0.46.0 Build 4 HF2              |" -F Black -BackgroundColor Gray
     Write-Host "  | Windows NT Professional Tuning Console                             |" -F Black -BackgroundColor Gray
     Write-Host "  +--------------------------------------------------------------------+" -F DarkGray
     Write-Host "  | PROFILES | GAMING | DEVICES | REPAIR | TOOLS   | SUPPORT          |" -F Black -BackgroundColor White
@@ -3066,7 +3079,7 @@ Clear-Host
     Write-Host "  | STATUS : READY                                                     |" -F Cyan
     $targetLabel = (Get-OgdTargetLabel).PadRight(58)
     Write-Host "  | TARGET : $targetLabel|" -F White
-    $pathLine = ("  | PATH   : [1] UNIVERSALE LIGHT       {0,-12} [H] HOTFIX        |" -f (Get-OgdAdaptiveBannerPathLabel))
+    $pathLine = ("  | PATH   : [1] UNIVERSALE LIGHT       {0,-12} [30] HOTFIX       |" -f (Get-OgdAdaptiveBannerPathLabel))
     Write-Host $pathLine -F Yellow
     Write-Host "  +--------------------------------------------------------------------+`n" -F DarkGray
 }
@@ -4508,7 +4521,7 @@ if(-not (Confirm-OgdTargetBeforeAction -ActionName 'Tweaks Windows 11 24H2+' -Re
     }
 
     if($CreateRestorePoint){
-        $desc24 = "OGD WinCaffe NEXT v10.0.5.0 WIN11 24H2+ - $(Get-Date -Format 'dd/MM/yyyy HH:mm')"
+        $desc24 = "OGD WinCaffe NEXT v10.0.6.0 HF1 WIN11 24H2+ - $(Get-Date -Format 'dd/MM/yyyy HH:mm')"
         New-OgdRestorePoint -Description $desc24
         Write-Host ""
     }
@@ -4750,7 +4763,7 @@ if(-not (Confirm-OgdTargetBeforeAction -ActionName 'Tweaks Windows 10' -Requirem
     Write-Section "WINDOWS 10 TWEAKS"
 
     if($CreateRestorePoint){
-        $desc10 = "OGD WinCaffe NEXT v10.0.5.0 WIN10 - $(Get-Date -Format 'dd/MM/yyyy HH:mm')"
+        $desc10 = "OGD WinCaffe NEXT v10.0.6.0 HF1 WIN10 - $(Get-Date -Format 'dd/MM/yyyy HH:mm')"
         New-OgdRestorePoint -Description $desc10
         Write-Host ""
     }
@@ -5926,7 +5939,7 @@ if(-not (Confirm-OgdTargetBeforeAction -ActionName 'Windows 11 Extra Lite' -Requ
     Write-Section ("WINDOWS 11 EXTRA LITE  |  Target: {0}" -f (Get-OgdTargetLabel))
 
     if($CreateRestorePoint){
-        $desc11xl = "OGD WinCaffe NEXT v10.0.5.0 WIN11 EXTRA LITE - $(Get-Date -Format 'dd/MM/yyyy HH:mm')"
+        $desc11xl = "OGD WinCaffe NEXT v10.0.6.0 HF1 WIN11 EXTRA LITE - $(Get-Date -Format 'dd/MM/yyyy HH:mm')"
         New-OgdRestorePoint -Description $desc11xl
         Write-Host ""
     }
@@ -7555,7 +7568,7 @@ $plans = @()
 }
 
 function New-OgdWinCaffePowerPlan {
-    param([string]$Name = 'OGD WinCaffe v10.0.5.0')
+    param([string]$Name = 'OGD WinCaffe v10.0.6.0 HF1')
 
     
 
@@ -8233,7 +8246,7 @@ Show-Banner
     Write-Section "ROLLBACK DEFAULT WINDOWS"
     Write-Host ("  Profilo richiesto: {0}" -f $ProfileLabel) -F White
     Write-Host "  Questo rollback prova a riportare il sistema ai default Windows, non a un preset OGD." -F Yellow
-    if((Read-Host "  Confermi il rollback completo? (S/N)") -notin @('S','s')){
+    if((Read-OgdConfirm "  Confermi il rollback completo?") -notin @('S','s')){
         Write-Host ""
         Write-Host "  Rollback annullato." -F DarkGray
         return $false
@@ -8565,7 +8578,7 @@ $conflicts = @(Get-OgdAntiCheatConflictProcesses)
     }
 
     Write-Host ''
-    if((Read-Host '  Vuoi provare a chiuderli adesso? (S/N)') -notin @('S','s')){
+    if((Read-OgdConfirm '  Vuoi provare a chiuderli adesso?') -notin @('S','s')){
         Write-Host '  Nessuna chiusura eseguita. Chiudili manualmente prima di rilanciare il gioco.' -F DarkGray
         return $false
     }
@@ -9821,16 +9834,16 @@ Write-Host "  ║                    10.0.5.0 HOTFIX                       ║" 
         Write-Host '      Riporta servizi e componenti utili a Store, installer, .NET Framework e app moderne' -F DarkGray
         Write-Host '  [8] Riabilita completamente Copilot' -F Green
         Write-Host '      Rimuove i blocchi policy; se l app manca apre Microsoft Store per reinstallarla' -F DarkGray
-        Write-Host '  [A] Ripristina stack USB / mouse / tastiera' -F Yellow
+        Write-Host '  [9] Ripristina stack USB / mouse / tastiera' -F Yellow
         Write-Host '      Rimuove i tweak USB/HID piu aggressivi e forza un rescan dispositivi' -F DarkGray
-        Write-Host '  [B] Fix anti-cheat / processi incompatibili gioco' -F Yellow
+        Write-Host '  [10] Fix anti-cheat / processi incompatibili gioco' -F Yellow
         Write-Host '      Cerca e chiude tool come IDA, debugger e utility bloccate da anti-cheat' -F DarkGray
-        Write-Host '  [C] Windows Update Fixer' -F Cyan
+        Write-Host '  [11] Windows Update Fixer' -F Cyan
         Write-Host '      Reset completo componenti Windows Update e nuova scansione aggiornata' -F DarkGray
-        Write-Host '  [D] Xbox Reinstaller' -F Cyan
+        Write-Host '  [12] Xbox Reinstaller' -F Cyan
         Write-Host '      Ripristina Store/AppX e apre le pagine corrette per reinstallare Xbox e dipendenze' -F DarkGray
         Write-Host "  [0] Torna al menu`n" -F DarkGray
-        $h = Read-Host '  Scelta (1/2/3/4/5/6/7/8/A/B/C/D/0)'
+        $h = Read-Host '  Scelta (1-12, 0 = indietro)'
         switch($h){
             '1' {
                 if($dx.Healthy){ Write-Success 'DX9 legacy: librerie principali presenti in System32/SysWOW64' }
@@ -9851,14 +9864,12 @@ Write-Host "  ║                    10.0.5.0 HOTFIX                       ║" 
             '6' { Restore-OgdSignInOptions }
             '7' { Restore-OgdAppRuntimeCompatibility }
             '8' { Restore-OgdCopilotFully; Read-Host '  INVIO per continuare' }
-            'A' { Restore-OgdUsbInputDefaults | Out-Null; Read-Host '  INVIO per continuare' }
-            'a' { Restore-OgdUsbInputDefaults | Out-Null; Read-Host '  INVIO per continuare' }
-            'B' { Invoke-OgdAntiCheatConflictFix | Out-Null; Read-Host '  INVIO per continuare' }
-            'b' { Invoke-OgdAntiCheatConflictFix | Out-Null; Read-Host '  INVIO per continuare' }
-            'C' { Invoke-OgdWindowsUpdateFixer }
-            'c' { Invoke-OgdWindowsUpdateFixer }
-            'D' { Invoke-OgdXboxReinstaller }
-            'd' { Invoke-OgdXboxReinstaller }
+            # Bug bash HF2: lo switch non distingue maiuscole/minuscole; i doppioni 'a'/'A' facevano partire l'azione DUE volte.
+            # Scelte numerate (regola menu): 9-12; le lettere restano accettate per abitudine.
+            {$_ -in '9','A'} { Restore-OgdUsbInputDefaults | Out-Null; Read-Host '  INVIO per continuare' }
+            {$_ -in '10','B'} { Invoke-OgdAntiCheatConflictFix | Out-Null; Read-Host '  INVIO per continuare' }
+            {$_ -in '11','C'} { Invoke-OgdWindowsUpdateFixer }
+            {$_ -in '12','D'} { Invoke-OgdXboxReinstaller }
             '0' { return }
             default { Write-Warning 'Scelta non valida'; Start-Sleep 1 }
         }
@@ -10155,7 +10166,7 @@ if($script:OgdTargetIsWindows11 -and (Test-OgdWindows24H2OrLater)){
 Write-Host "  • Il menu [J] resta disponibile come ponte legacy e rollback rapido." -F DarkGray
 
 Write-Host ""
-if($ram -lt 12){Write-Warning "RAM < 12GB - Ottimizzazioni aggressive";if((Read-Host "  Continuare? (S/N)") -notin @("S","s")){exit}}
+if($ram -lt 12){Write-Warning "RAM < 12GB - Ottimizzazioni aggressive";if((Read-OgdConfirm "  Continuare?") -notin @("S","s")){exit}}
 
 # ═════════════════════════════════════════════════════════════════════════════
 #  BACKUP AUTOMATICO
@@ -10165,8 +10176,15 @@ Show-Banner
 Write-Section "BACKUP E SICUREZZA"
 
 # Punto ripristino
-$desc="OGD WinCaffe NEXT v10.0.5.0 - $(Get-Date -Format 'dd/MM/yyyy HH:mm')"
-New-OgdRestorePoint -Description $desc
+$desc="OGD WinCaffe NEXT v10.0.6.0 HF1 - $(Get-Date -Format 'dd/MM/yyyy HH:mm')"
+# Bug bash HF2: prima un rifiuto del consenso o un errore del punto iniziale chiudevano tutto lo script
+# ("Errore console"), anche per le funzioni che non modificano nulla. Ogni azione che modifica Windows ha
+# comunque il suo preflight (consenso + punto di ripristino verificato), quindi qui l'errore non e bloccante.
+try { [void](New-OgdRestorePoint -Description $desc) }
+catch {
+    Write-Host ("  ! Punto di ripristino iniziale non creato: " + $_.Exception.Message) -F Yellow
+    Write-Host "    Il menu resta disponibile. Ogni azione che modifica Windows chiedera di nuovo consenso e punto di ripristino; se non viene creato, l'azione non parte." -F Yellow
+}
 
 Write-Host "";Start-Sleep 1
 
@@ -10567,7 +10585,7 @@ Show-Banner
     $ramGB = [math]::Max(1,[int][math]::Round([double]$script:OgdHardwareProfile.RamGB))
     Write-Host "`n  Hardware: $($script:OgdHardwareProfile.Tier) | $ramGB GB RAM | $($script:OgdPcType)" -F Green
     Write-Host "  Applica solo regolazioni prudenti, senza debloat, timer forzati o priorita rigide.`n" -F DarkGray
-    if((Read-Host '  Procedere? (S/N)') -notin @('S','s')){ return }
+    if((Read-OgdConfirm '  Procedere?') -notin @('S','s')){ return }
 
     Write-Info '[1/6] Ripristino timer e scheduler Windows...'
     # WinCaffe checked mutation
@@ -10789,7 +10807,7 @@ $communityRoot=Join-Path $PSScriptRoot 'scripts\Community\IlGentiluomoDigitale'
         $tool=Join-Path $communityRoot $map[$choice]
         if(-not (Test-Path -LiteralPath $tool)){Write-Warning "Script non trovato: $tool";Read-Host 'INVIO'|Out-Null;continue}
         Write-Host ''
-        if((Read-Host '  Confermi l esecuzione? (S/N)') -notin @('S','s')){continue}
+        if((Read-OgdConfirm '  Confermi l esecuzione?') -notin @('S','s')){continue}
         & $tool
         if($LASTEXITCODE -ne 0){Write-Warning "Operazione terminata con codice $LASTEXITCODE"}
         Read-Host '  INVIO per continuare' | Out-Null
@@ -10798,23 +10816,24 @@ $communityRoot=Join-Path $PSScriptRoot 'scripts\Community\IlGentiluomoDigitale'
 
 :MenuLoop
 while($true){
+try {
 Show-Banner
 Write-Section (("MENU OTTIMIZZAZIONI  |  Target: {0}  |  PC: {1}" -f (Get-OgdTargetLabel), $(if($script:OgdPcType){$script:OgdPcType}else{"N/D"})))
 
 $targetHintFour = if($script:OgdTargetIsWindows10){
-    'Se sei su Windows 10: usa [Y] per il ramo dedicato, separato dai tweak moderni di Windows 11'
+    'Se sei su Windows 10: usa [29] per il ramo dedicato, separato dai tweak moderni di Windows 11'
 } elseif($script:OgdTargetIs25H2OrLater){
-    'Se sei su Windows 11 25H2+: usa [B] per il preset compatibilita dedicato e [Y] per il ramo moderno'
+    'Se sei su Windows 11 25H2+: usa [28] per il preset compatibilita dedicato e [29] per il ramo moderno'
 } elseif($script:OgdTargetIs24H2OrLater){
-    'Se sei su Windows 11 24H2: usa [Y] per il ramo moderno dedicato; [B] non e il percorso principale'
+    'Se sei su Windows 11 24H2: usa [29] per il ramo moderno dedicato; [28] non e il percorso principale'
 } else {
-    'Se sei su Windows 11 pre-24H2: resta sui profili base e usa [Y] solo per i controlli mirati compatibili'
+    'Se sei su Windows 11 pre-24H2: resta sui profili base e usa [29] solo per i controlli mirati compatibili'
 }
 Write-MenuHint 'Come orientarti in 10 secondi' @(
     'Usa [1] UNIVERSALE LIGHT: rileva automaticamente hardware, Windows e tipo di PC',
     'Se vuoi solo capire cosa cambia prima di applicare tweak: apri [8] INFO',
     $targetHintFour,
-    'Se hai un problema specifico e non vuoi toccare tutto: entra in [H] HOTFIX o negli strumenti dedicati'
+    'Se hai un problema specifico e non vuoi toccare tutto: entra in [30] HOTFIX o negli strumenti dedicati'
 )
 
 Write-Host "  Impatto: SAFE | Nessun debloat, timer forzato, piano estremo o priorita rigida`n" -F DarkGray
@@ -10827,39 +10846,37 @@ Write-Host "  [1] UNIVERSALE LIGHT - Un solo profilo per qualsiasi PC" -F Green
 Write-Host "      Adatta alimentazione e memoria a PC entry-level, desktop, laptop e workstation." -F DarkGray
 Write-Host "      Migliora avvio, risposta UI, Game Mode e TRIM senza tweak invasivi.`n" -F DarkGray
 
+# Bug bash HF2: voci solo numerate (regola menu); le lettere restano accettate come scorciatoia.
 Write-Host "  ┌─────────────────────────────────────────────────────────┐" -F Cyan
 Write-Host "  │ 🔧 STRUMENTI AGGIUNTIVI                                │" -F Cyan
 Write-Host "  └─────────────────────────────────────────────────────────┘`n" -F Cyan
-
 Write-Host "  [7] EXPLORER - Solo cache folder views" -F White
 Write-Host "  [8] INFO - Cosa fa ogni livello" -F White
 Write-Host "  [9] RESET - Punto ripristino Windows`n" -F White
-Write-Host "  [F] FILE I/O - Velocizza trasferimenti/installazioni`n" -F White
-Write-Host "  [U] WINGET UPDATE - Aggiorna programmi installati`n" -F White
-Write-Host "  [Z] MIGLIORIE WINDOWS - Strumenti di Vito Lattanzi / Il Gentiluomo Digitale`n" -F Yellow
-
-Write-Host "  [W] WINREVIVE - Riparazione Windows" -F Cyan
-Write-Host "  [J] FIX PRE 10.0.5 - Ponte legacy e rollback rapido" -F Cyan
-Write-Host "  [O] PLATFORM PRESETS - Preset combinati CPU + GPU per vendor" -F White
-Write-Host "  [G] NVIDIA TWEAKS - Ottimizzazione GPU NVIDIA + extra software" -F Green
-Write-Host "  [R] AMD GPU TWEAKS - Ottimizzazione GPU Radeon + extra software" -F Red
-Write-Host "  [X] AMD CPU TWEAKS - Profili CPU Ryzen / X3D + tool utili" -F Magenta
-Write-Host "  [I] INTEL CPU TWEAKS - Profili Intel Core / Core Ultra + tool utili" -F Cyan
-Write-Host "  [N] INTEL GPU TWEAKS - Profili Intel Graphics / Arc + extra software" -F Blue
-Write-Host "  [V] VIVETOOL - Funzionalita nascoste di Windows (ID esplicito, verifica e ripristino)" -F Blue
-Write-Host "  [L] DPC LATENCY FIX - Risolvi lag/stuttering audio e sistema" -F Yellow
-Write-Host "  [P] NPU TWEAKS - Ottimizzazione Neural Processing Unit" -F Cyan
-Write-Host "  [E] UNREAL ENGINE - Ottimizzazioni UE4/UE5 (dev + gaming)" -F Yellow
-Write-Host "  [C] CALL OF DUTY - Tweaks MW1->Black Ops 7 (safe, no ban)" -F Red
-Write-Host "  [M] MOUSE - Accelerazione ON/OFF + precisione massima" -F White
-Write-Host "  [D] DISCORD - Unisciti alla community OGD" -F Magenta
+Write-Host "  [10] FILE I/O - Velocizza trasferimenti/installazioni`n" -F White
+Write-Host "  [11] WINGET UPDATE - Aggiorna programmi installati`n" -F White
+Write-Host "  [12] MIGLIORIE WINDOWS - Strumenti di Vito Lattanzi / Il Gentiluomo Digitale`n" -F Yellow
+Write-Host "  [13] WINREVIVE - Riparazione Windows" -F Cyan
+Write-Host "  [14] PLATFORM PRESETS - Preset combinati CPU + GPU per vendor" -F White
+Write-Host "  [15] FIX PRE 10.0.5 - Ponte legacy e rollback rapido" -F Cyan
+Write-Host "  [16] AMD GPU TWEAKS - Ottimizzazione GPU Radeon + extra software" -F Red
+Write-Host "  [17] AMD CPU TWEAKS - Profili CPU Ryzen / X3D + tool utili" -F Magenta
+Write-Host "  [18] INTEL CPU TWEAKS - Profili Intel Core / Core Ultra + tool utili" -F Cyan
+Write-Host "  [19] NVIDIA TWEAKS - Ottimizzazione GPU NVIDIA + extra software" -F Green
+Write-Host "  [20] INTEL GPU TWEAKS - Profili Intel Graphics / Arc + extra software" -F Blue
+Write-Host "  [21] VIVETOOL - Funzionalita nascoste di Windows (ID esplicito, verifica e ripristino)" -F Blue
+Write-Host "  [22] DPC LATENCY FIX - Risolvi lag/stuttering audio e sistema" -F Yellow
+Write-Host "  [23] NPU TWEAKS - Ottimizzazione Neural Processing Unit" -F Cyan
+Write-Host "  [24] UNREAL ENGINE - Ottimizzazioni UE4/UE5 (dev + gaming)" -F Yellow
+Write-Host "  [25] CALL OF DUTY - Tweaks MW1->Black Ops 7 (safe, no ban)" -F Red
+Write-Host "  [26] MOUSE - Accelerazione ON/OFF + precisione massima" -F White
+Write-Host "  [27] DISCORD - Unisciti alla community OGD" -F Magenta
 Write-Host ("  {0} - Preset compatibilita dedicato al target Insider/25H2" -f (Get-OgdAdaptiveBetaLabel)) -F Magenta
-Write-Host "  [Q] BENCHMARK PC - Analisi hardware e personalizzazione tweaks" -F Yellow
-Write-Host "  [T] MICRO TWEAKS - Svchost split + folder thumbs + core parking" -F Cyan
-Write-Host "  [K] SSD & NVME SUPER TWEAKS - Safe storage boost per SSD e NVMe" -F Green
 Write-Host ("  {0} - ramo Windows coerente con il target rilevato" -f (Get-OgdAdaptiveWindowsMenuLabel)) -F White
-Write-Host ("  {0} - compatibilita dedicata per build Insider/25H2" -f (Get-OgdAdaptiveBetaLabel)) -F Magenta
-Write-Host "  [H] HOTFIX 10.0.5.0 - DX9 legacy + NPU diag" -F Cyan
+Write-Host "  [30] HOTFIX 10.0.5.0 - DX9 legacy + NPU diag" -F Cyan
+Write-Host "  [31] BENCHMARK PC - Analisi hardware e personalizzazione tweaks" -F Yellow
+Write-Host "  [32] MICRO TWEAKS - Svchost split + folder thumbs + core parking" -F Cyan
+Write-Host "  [33] SSD & NVME SUPER TWEAKS - Safe storage boost per SSD e NVMe" -F Green
 Write-Host "  [0] ESCI - Chiudi script`n" -F Red
 
 $mode = if(-not $script:OgdWizardMenuChoiceConsumed -and -not [string]::IsNullOrWhiteSpace($WizardMenuChoice)){
@@ -10867,10 +10884,13 @@ $mode = if(-not $script:OgdWizardMenuChoiceConsumed -and -not [string]::IsNullOr
     Write-Host ("  > Wizard GUI: avvio automatico menu [{0}]" -f $WizardMenuChoice.ToUpper()) -F DarkGray
     $WizardMenuChoice.ToUpper()
 } else {
-    Read-Host "  Scelta (1/7/8/9/B/F/U/Z/W/O/G/R/X/I/N/V/L/P/E/C/M/D/H/J/Q/T/K/Y/0)"
+    Read-Host "  Scelta (1, 7-33, 0 = esci)"
 }
 # Bug bash: un tasto non valido ridisegnava il menu senza alcun messaggio.
 $mode = ([string]$mode).Trim()
+# Bug bash HF2: i numeri delle voci vengono tradotti nella lettera storica, cosi il resto del menu non cambia.
+$ogdMainMenuNumbers = @{'10'='F';'11'='U';'12'='Z';'13'='W';'14'='O';'15'='J';'16'='R';'17'='X';'18'='I';'19'='G';'20'='N';'21'='V';'22'='L';'23'='P';'24'='E';'25'='C';'26'='M';'27'='D';'28'='B';'29'='Y';'30'='H';'31'='Q';'32'='T';'33'='K'}
+if($ogdMainMenuNumbers.ContainsKey($mode)){ $mode = $ogdMainMenuNumbers[$mode] }
 if($mode -notin @('0','1','2','3','4','5','7','8','9','14','16','17','18','29','30','A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z')){
     Write-Warning "Scelta non valida: '$mode'"
     Start-Sleep -Milliseconds 900
@@ -10952,7 +10972,7 @@ if($mode -eq '7'){
     $explorerTool = Join-Path $PSScriptRoot 'scripts\Community\IlGentiluomoDigitale\Ottimizza-CartelleExplorer.ps1'
     if(-not (Test-Path -LiteralPath $explorerTool)){ Write-Warning "Script non trovato: $explorerTool"; Read-Host '  INVIO per continuare' | Out-Null; continue MenuLoop }
     Write-Host "`n  Reimposta le viste delle cartelle di Explorer (BagMRU/Bags): Explorer viene riavviato, viste e ordinamenti possono cambiare." -F Cyan
-    if((Read-Host '  Confermi? (S/N)') -in @('S','s')){
+    if((Read-OgdConfirm '  Confermi?') -in @('S','s')){
         $global:LASTEXITCODE = 0
         & $explorerTool
         if($LASTEXITCODE -ne 0){ Write-Warning "Operazione terminata con codice $LASTEXITCODE" }
@@ -11155,7 +11175,7 @@ try {
             Write-Host "  ════════════════════════════════════════════════════`n" -F Green
         }
         
-        if((Read-Host "  Riavvio consigliato. Riavviare ora? (S/N)") -in @("S","s")){
+        if((Read-OgdConfirm "  Riavvio consigliato. Riavviare ora?") -in @("S","s")){
             # WinCaffe checked mutation
 try {
 Assert-WinCaffeMutationCanContinue -ErrorAction Stop
@@ -14123,7 +14143,7 @@ Write-WinCaffeOperationTrace -Message 'phase=done; operation=Restart-Computer ri
                             Read-Host '  INVIO per continuare'
                         }
                         '2' { Invoke-OgdHddOptimization -AnalyzeOnly | Out-Null; Read-Host '  INVIO per continuare' }
-                        '3' { if((Read-Host '  Confermi deframmentazione HDD? (S/N)') -in @('S','s')){ Invoke-OgdHddOptimization | Out-Null }; Read-Host '  INVIO per continuare' }
+                        '3' { if((Read-OgdConfirm '  Confermi deframmentazione HDD?') -in @('S','s')){ Invoke-OgdHddOptimization | Out-Null }; Read-Host '  INVIO per continuare' }
                         '4' {
 # WinCaffe scoped mutation
 $__wcMutationLease67=Enter-WinCaffeSystemMutation -ScriptPath $PSCommandPath -Description 'Azione console selezionata. Modifiche previste nel ramo selezionato: fsutil behavior set disablelastaccess 1 2>$null; fsutil behavior set disable8dot3 1 2>$null; powercfg /setacvalueindex SCHEME_CURRENT SUB_DISK DISKIDLE 0 2>$null. I nomi $ indicano i percorsi/parametri del menu. Puo richiedere riavvio. I reset legacy applicano preset, non snapshot completi.' -BoundParameters $PSBoundParameters -ErrorAction Stop
@@ -14164,7 +14184,7 @@ Write-WinCaffeOperationTrace -Message 'phase=done; operation=Enable-ScheduledTas
                             Write-Success 'Tweaks I/O anti-thrashing (LastAccess OFF, 8.3 OFF, DiskIdle 0, ScheduledDefrag ON) applicati.'
                             $didAnalyze = Invoke-OgdHddOptimization -AnalyzeOnly
                             if($didAnalyze){
-                                if((Read-Host '  Confermi deframmentazione per i volumi HDD rilevati? (S/N)') -in @('S','s')){
+                                if((Read-OgdConfirm '  Confermi deframmentazione per i volumi HDD rilevati?') -in @('S','s')){
                                     Invoke-OgdHddOptimization | Out-Null
                                 }
                             }
@@ -14247,7 +14267,7 @@ if($mode -in @("U","u")){
             $su = Invoke-OgdWinget -Arguments @('source','update') -TimeoutSec 90
             if($su.TimedOut){ Write-Warning 'source update in timeout; provo comunque l upgrade completo' }
 
-            if((Read-Host "  Confermi l'aggiornamento completo dei pacchetti? (S/N)") -notin @('S','s')){
+            if((Read-OgdConfirm "  Confermi l'aggiornamento completo dei pacchetti?") -notin @('S','s')){
                 Write-Info 'Aggiornamento annullato'
                 Read-Host "  INVIO per tornare al menu"
                 continue MenuLoop
@@ -14357,7 +14377,7 @@ try {
             Write-Warning "LatencyMon non trovato"
             Write-Host "  Download gratuito da: https://www.resplendence.com/latencymon`n" -F Cyan
 
-            if((Read-Host "  Aprire la pagina di download? (S/N)") -in @("S","s")){
+            if((Read-OgdConfirm "  Aprire la pagina di download?") -in @("S","s")){
                 Start-Process "https://www.resplendence.com/latencymon"
                 Write-Host "  ✓ Pagina aperta nel browser`n" -F Green
             }
@@ -14473,7 +14493,7 @@ Write-WinCaffeOperationTrace -Message 'phase=done; operation=Start-Service riga 
         Write-Host "  ════════════════════════════════════════════════════`n" -F Green
         Write-Host "  [WARN] Riavvia il PC per applicare il reset completamente`n" -F Yellow
 
-        if((Read-Host "  Riavviare ora? (S/N)") -in @("S","s")){ # WinCaffe checked mutation
+        if((Read-OgdConfirm "  Riavviare ora?") -in @("S","s")){ # WinCaffe checked mutation
 try {
 Assert-WinCaffeMutationCanContinue -ErrorAction Stop
 Write-WinCaffeOperationTrace -Message 'phase=begin; operation=Restart-Computer riga 8129'
@@ -14823,7 +14843,7 @@ Write-WinCaffeOperationTrace -Message 'phase=done; operation=reg riga 8248'
     Write-Host "   3. DPC < 100µs = ottimo | < 500µs = buono | > 1ms = problema" -F DarkGray
     Write-Host "   4. Se peggiora: usa [4] RESET per tornare al default`n" -F DarkGray
 
-    if((Read-Host "  Riavviare ora? (S/N)") -in @("S","s")){ # WinCaffe checked mutation
+    if((Read-OgdConfirm "  Riavviare ora?") -in @("S","s")){ # WinCaffe checked mutation
 try {
 Assert-WinCaffeMutationCanContinue -ErrorAction Stop
 Write-WinCaffeOperationTrace -Message 'phase=begin; operation=Restart-Computer riga 8266'
@@ -15092,7 +15112,7 @@ Write-WinCaffeOperationTrace -Message 'phase=done; operation=reg riga 8412'
     Write-Host "   2. Apri NVIDIA Control Panel e verifica impostazioni" -F White
     Write-Host "   3. In caso di problemi usa [G] → [R] per fare reset`n" -F DarkGray
 
-    if((Read-Host "  Riavviare ora? (S/N)") -in @("S","s")){
+    if((Read-OgdConfirm "  Riavviare ora?") -in @("S","s")){
         # WinCaffe checked mutation
 try {
 Assert-WinCaffeMutationCanContinue -ErrorAction Stop
@@ -15156,7 +15176,7 @@ try {
         Write-Host "   • Qualcomm Snapdragon X → Qualcomm AI driver`n" -F DarkGray
         Write-Host "  Consigliato: installa il driver e riapri questo menu.`n" -F Yellow
 
-        $npuAccept = Read-Host "  Procedere comunque con i tweaks AI generici? (S/N)"
+        $npuAccept = Read-OgdConfirm "  Procedere comunque con i tweaks AI generici?"
         if($npuAccept -notin @("S","s")){
             Write-Host "`n  ↩️  Torna al menu`n" -F DarkGray
             continue MenuLoop
@@ -15330,7 +15350,7 @@ Write-WinCaffeOperationTrace -Message 'phase=done; operation=Disable-ScheduledTa
     Write-Host "  ℹ Riavvia il PC per applicare completamente" -F DarkGray
     Write-Host "  ℹ Usa [R] RESET per tornare al default se necessario`n" -F DarkGray
 
-    if((Read-Host "  Riavviare ora? (S/N)") -in @("S","s")){ # WinCaffe checked mutation
+    if((Read-OgdConfirm "  Riavviare ora?") -in @("S","s")){ # WinCaffe checked mutation
 try {
 Assert-WinCaffeMutationCanContinue -ErrorAction Stop
 Write-WinCaffeOperationTrace -Message 'phase=begin; operation=Restart-Computer riga 8602'
@@ -15867,7 +15887,7 @@ Write-WinCaffeOperationTrace -Message 'phase=done; operation=Set-ItemProperty ri
     Show-OgdAppliedSummary 'UNREAL'
     Write-Host "  ════════════════════════════════════════════════════`n" -F Green
 
-    if((Read-Host "  Riavviare ora? (S/N)") -in @("S","s")){ # WinCaffe checked mutation
+    if((Read-OgdConfirm "  Riavviare ora?") -in @("S","s")){ # WinCaffe checked mutation
 try {
 Assert-WinCaffeMutationCanContinue -ErrorAction Stop
 Write-WinCaffeOperationTrace -Message 'phase=begin; operation=Restart-Computer riga 8820'
@@ -16523,7 +16543,7 @@ Write-WinCaffeOperationTrace -Message 'phase=done; operation=Set-ItemProperty ri
     Write-Host "   • Tutti i CoD: NVIDIA Reflex → ON + Boost (se disponibile)" -F White
     Write-Host "   • Warzone/BO7: Cache Spot → SSD (non HDD)`n" -F DarkGray
 
-    if((Read-Host "  Riavviare ora? (S/N)") -in @("S","s")){ # WinCaffe checked mutation
+    if((Read-OgdConfirm "  Riavviare ora?") -in @("S","s")){ # WinCaffe checked mutation
 try {
 Assert-WinCaffeMutationCanContinue -ErrorAction Stop
 Write-WinCaffeOperationTrace -Message 'phase=begin; operation=Restart-Computer riga 9098'
@@ -16833,7 +16853,7 @@ if($mode -in @("D","d")){
     Write-Host "   • Amici con cui condividere la passione per il gaming`n" -F DarkGray
     Write-Host "  🔗 https://discord.gg/9Dvr7wkafC`n" -F Yellow
 
-    if((Read-Host "  Aprire Discord nel browser? (S/N)") -in @("S","s")){
+    if((Read-OgdConfirm "  Aprire Discord nel browser?") -in @("S","s")){
         try{
             Start-Process "https://discord.gg/9Dvr7wkafC"
             Write-Host "`n  ✓ Discord aperto nel browser!`n" -F Green
@@ -16974,7 +16994,7 @@ try {
         Write-Host "   ✓ $ltInc`n" -F White
     }
     
-    if((Read-Host "  Procedere? (S/N)") -notin @("S","s")){continue MenuLoop}
+    if((Read-OgdConfirm "  Procedere?") -notin @("S","s")){continue MenuLoop}
     
     # ═════════════════════════════════════════════════════════════════════
     #  CONFIGURAZIONE RAM INTELLIGENTE
@@ -17013,11 +17033,11 @@ try {
     Write-Host "     RAM: $ramGB GB" -F Yellow
     Write-Host "     Livello: $lvl | classe hardware $($script:OgdHardwareProfile.Tier)`n" -F Yellow
     
-    if((Read-Host "  Confermi? (S/N)") -notin @("S","s")){continue MenuLoop}
+    if((Read-OgdConfirm "  Confermi?") -notin @("S","s")){continue MenuLoop}
 
     if($script:OgdHardwareProfile.Tier -in @('Legacy/Entry','Low/Budget') -and ($mode -eq '3' -or $isAggrGaming)){
         Write-Warning "Profilo aggressivo richiesto su hardware $($script:OgdHardwareProfile.Tier): possono aumentare calore, paging e incompatibilita."
-        if((Read-Host "  Confermi comunque il profilo aggressivo? (S/N)") -notin @('S','s')){ continue MenuLoop }
+        if((Read-OgdConfirm "  Confermi comunque il profilo aggressivo?") -notin @('S','s')){ continue MenuLoop }
     }
 
     # Base memoria documentata e prudente: niente cache server o paging kernel
@@ -17236,7 +17256,7 @@ $ng=powercfg /duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61 2>$null
 Assert-WinCaffeNativeExit 'duplicate power plan' $LASTEXITCODE -ErrorAction Stop
 } catch {Register-WinCaffeMutationFailure -Operation 'duplicate power plan' -Details $_.Exception.Message;throw}
             if($ng -match '([a-f0-9-]{36})'){
-                powercfg /changename $Matches[1] "Ultimate OGD v10.0.5.0" 2>$null
+                powercfg /changename $Matches[1] "Ultimate OGD v10.0.6.0 HF1" 2>$null
                 # WinCaffe checked mutation
 try {
 Assert-WinCaffeMutationCanContinue -ErrorAction Stop
@@ -19923,7 +19943,7 @@ Write-WinCaffeOperationTrace -Message 'phase=done; operation=powercfg riga 10604
     Write-Host "  3. OGD_Timer_0.5ms.ps1 resta opzionale: usalo solo per confronto pratico, non come boost garantito`n" -F White
     Write-Info "Punto ripristino disponibile in: Impostazioni → Ripristino sistema"
     Write-Host "`n  ════════════════════════════════════════════════════" -F Cyan
-Write-Host "   OGD WinCaffe NEXT v10.0.5.0" -F Yellow
+Write-Host "   OGD WinCaffe NEXT v10.0.6.0 HF1" -F Yellow
     Write-Host "   #DarkPlayer84Tv Productions" -F Green
     Write-Host "   by OldGamerDarthy Official" -F Green
     Write-Host "  ════════════════════════════════════════════════════`n" -F Cyan
@@ -19931,7 +19951,7 @@ Write-Host "   OGD WinCaffe NEXT v10.0.5.0" -F Yellow
     # ═════════════════════════════════════════════════════════════════════════════
     
     
-    if((Read-Host "  Riavviare ORA? (S/N)") -in @("S","s")){
+    if((Read-OgdConfirm "  Riavviare ORA?") -in @("S","s")){
         # Bug bash: Explorer veniva chiuso PRIMA della conferma del riavvio; annullando si restava senza desktop.
         # Il riavvio chiude comunque tutte le app, quindi non serve terminarlo prima.
         # WinCaffe checked mutation
@@ -19946,6 +19966,21 @@ Write-WinCaffeOperationTrace -Message 'phase=done; operation=Restart-Computer ri
 
 } finally { Exit-WinCaffeSystemMutation $__wcMutationLease2 -ErrorAction Stop }
 }  # End while MenuLoop
+} catch {
+    # Bug bash HF2: un errore interrompe SOLO l'azione in corso (le protezioni restano: consenso, punto di
+    # ripristino verificato, blocco delle modifiche dopo un errore). Prima chiudeva tutto lo script.
+    $ogdMenuFailure = $_
+    foreach($ogdOpenLease in @($global:WinCaffeSafetyLeases)){ try { Exit-WinCaffeSystemMutation $ogdOpenLease -ErrorAction Stop } catch { } }
+    $ogdMenuMessage = [string]$ogdMenuFailure.Exception.Message
+    if($ogdMenuMessage -match '^Operazione annullata'){
+        Microsoft.PowerShell.Utility\Write-Host ("`n  " + $ogdMenuMessage + " Nessuna modifica eseguita.") -ForegroundColor Yellow
+    } else {
+        Write-OgdConsoleFailure -Failure $ogdMenuFailure
+        Microsoft.PowerShell.Utility\Write-Host "  Azione interrotta. Le modifiche gia fatte restano annullabili con il punto di ripristino creato prima dell'azione." -ForegroundColor Yellow
+    }
+    # Read-Host non qualificato: dentro l'app il ponte risponde INVIO da solo e poi chiude il menu con [0].
+    if(-not [Console]::IsInputRedirected){ [void](Read-Host '  Premi INVIO per tornare al menu') }
+    continue MenuLoop
 }
-
+}
 

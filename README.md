@@ -1,6 +1,6 @@
 # ☕ OGD WINCAFFÈ NEXT — CONSOLE ENGINE
 ### *Suite PowerShell per ottimizzare Windows 11 per il gaming: I/O, CPU, Gaming e Stabilità*
-**Versione script:** `10.0.5.0 Build 1` ➔ **`10.0.6.0`**  
+**Versione script:** `10.0.5.0 Build 1` ➔ **`10.0.6.0 HF1`**  
 **Autore:** Luigi Sestili Spurio — **#OGD Productions** *(OldGamerDarthy)*  
 **Licenza:** GNU General Public License v3.0  
 **Repository:** [https://github.com/OldGamerDarthyTv/WinCaffeScriptNEXT](https://github.com/OldGamerDarthyTv/WinCaffeScriptNEXT)  
@@ -82,7 +82,7 @@ Si apre una piccola finestra con pulsanti: scegli il tuo processore e la tua RAM
 Scarica **tutto il repository** (pulsante verde **Code → Download ZIP**) ed estrailo in una cartella. Lo script ha bisogno dei file che gli stanno accanto:
 
 ```
-OGD_WinCaffe_10.0.6.0.ps1     ← lo script
+OGD_WinCaffe_10.0.6.0HF1.ps1     ← lo script
 VERSION.json
 OGD_Timer_0.5ms.ps1
 scripts\                      ← moduli (sicurezza, punto di ripristino, profilo PC, ...)
@@ -103,7 +103,7 @@ Se manca qualcosa, lo script si ferma all'avvio e dice quale file manca.
 Apri **PowerShell 7 come amministratore** nella cartella estratta:
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\OGD_WinCaffe_10.0.6.0.ps1
+.\OGD_WinCaffe_10.0.6.0HF1.ps1
 ```
 
 ---

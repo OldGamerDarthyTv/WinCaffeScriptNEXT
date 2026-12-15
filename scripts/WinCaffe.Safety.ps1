@@ -468,7 +468,7 @@ if([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess
             # (srclient.dll, nessun WMI) e verifica con i cmdlet CIM sulla classe SystemRestore.
             $found=Invoke-WinCaffeRestorePointWorker -Description $Description -LimitSeconds $limitSeconds
             if($found.Count -gt 1){throw 'RestoreDuplicate: trovati piu punti di ripristino con la stessa descrizione. Conferma non univoca, nessuna modifica avviata.'}
-            if($found.Count -ne 1 -or [long]$found.Sequence -le 0){throw 'RestoreNotPublished: Windows non mostra il punto di ripristino appena richiesto dopo 10 secondi. Nessuna ottimizzazione verra avviata.'}
+            if($found.Count -ne 1 -or [long]$found.Sequence -le 0){throw 'RestoreNotPublished: Windows ha accettato la richiesta ma il punto di ripristino non compare nell elenco. Nessuna ottimizzazione verra avviata.'}
             return [pscustomobject]@{Description=$Description;SequenceNumber=[long]$found.Sequence;Method=$(if($found.PSObject.Properties['Method']){[string]$found.Method}else{'Native'})}
         } finally {Repair-WinCaffeRestoreFrequency -JournalPath $journalPath}
     } finally {if($owned){$mutex.ReleaseMutex()};$mutex.Dispose()}
@@ -580,7 +580,7 @@ if($env:WINCAFFE_SAFETY_RECEIPT){
         # 1.0.45.0 B2: modifica leggera da console (es. impostazioni utente di Explorer/taskbar): conferma S/N,
         # nessun punto di ripristino. Ricevuta Light valida 30 minuti e solo per lo script corrente.
         Microsoft.PowerShell.Utility\Write-Host "WinCaffe sta per modificare le tue impostazioni:`n$Description`nModifica leggera e reversibile: non viene creato un punto di ripristino."
-        if((Microsoft.PowerShell.Utility\Read-Host 'Confermi? (S/N)') -notin @('S','s')){throw 'Operazione annullata: conferma non fornita.'}
+        if((Microsoft.PowerShell.Utility\Read-Host 'Confermi?  [1] Si  [2] No') -ne '1'){throw 'Operazione annullata: conferma non fornita.'}
         $id=[guid]::NewGuid().ToString('D')
         $owner=[Diagnostics.Process]::GetCurrentProcess()
         try{$record=[ordered]@{Id=$id;Status='Active';Mode='Light';ProjectRoot=[IO.Path]::GetFullPath((Split-Path $ScriptPath -Parent));AllowedScripts=@([IO.Path]::GetFileName($ScriptPath));OwnerPid=$PID;OwnerStartTicks=$owner.StartTime.ToUniversalTime().Ticks;ExpiresUtcMilliseconds=[DateTimeOffset]::UtcNow.AddMinutes(30).ToUnixTimeMilliseconds();RestorePointDescription='';RestorePointSequence=0;Description=$Description}}finally{$owner.Dispose()}
@@ -591,7 +591,12 @@ if($env:WINCAFFE_SAFETY_RECEIPT){
         return
     }
     if(-not (Confirm-WinCaffeSystemChange $Description)){throw 'Operazione annullata: consenso non fornito.'}
-    $id=[guid]::NewGuid().ToString('D');$descriptionPoint='WinCaffe '+$id
+    $id=[guid]::NewGuid().ToString('D')
+    # Bug bash HF2: nome leggibile in Ripristino configurazione di sistema (prima "WinCaffe <GUID>", incomprensibile).
+    # Il suffisso [8 caratteri del GUID] mantiene la descrizione univoca per la verifica.
+    $label=((($Description -split "`r?`n")[0]) -replace '^Creazione e verifica punto di ripristino:\s*','' -replace '\s+',' ').Trim()
+    if($label.Length -gt 200){$label=$label.Substring(0,200)}
+    $descriptionPoint=$(if($label){'WinCaffe - '+$label+' ['+$id.Substring(0,8)+']'}else{'WinCaffe ['+$id+']'})
     $point=Invoke-WinCaffeRestorePointHelper -Description $descriptionPoint
     $root=[IO.Path]::GetFullPath((Split-Path $ScriptPath -Parent))
     while(-not (Test-Path -LiteralPath (Join-Path $root 'VERSION.json'))){$next=Split-Path $root -Parent;if(-not $next -or $next -eq $root){throw 'Radice progetto non identificata.'};$root=$next}

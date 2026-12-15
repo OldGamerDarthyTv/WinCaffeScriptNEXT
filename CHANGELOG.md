@@ -1,5 +1,22 @@
 # Changelog — OGD WinCaffè NEXT (script console)
 
+## 10.0.6.0 HF1 (hotfix) — 15 dicembre 2026
+
+### Punto di ripristino
+- Corretto l'errore **RestoreNotPublished**: Windows finisce di preparare il punto dopo che il programma che lo ha chiesto ha terminato, e l'helper usciva troppo presto, così il punto andava perso. Ora l'helper aspetta che Windows elenchi il punto e ne termini la preparazione (al massimo 3 minuti).
+- Il punto ha un nome leggibile in Ripristino configurazione di sistema, per esempio `WinCaffe - OGD WinCaffe NEXT v10.0.6.0 HF1 - 15/12/2026 07:30 [1a2b3c4d]`.
+
+### Menu
+- Menu principale tutto **numerato** e in ordine: 1, da 7 a 33, 0 per uscire (es. 10 = File I/O, 11 = WinGet, 19 = NVIDIA, 30 = Hotfix). Le vecchie lettere funzionano ancora come scorciatoia.
+- Tutte le domande Sì/No sono numerate: `[1] Si  [2] No`.
+- Menu HOTFIX: le voci A, B, C e D partivano **due volte** (anche Windows Update Fixer e Xbox Reinstaller). Ora partono una volta sola e sono numerate da 9 a 12.
+- Tolta la voce BETA che compariva due volte nel menu principale.
+
+### Stabilità
+- Un errore o un "No" al consenso dentro un'azione chiudeva tutto lo script: ora interrompe solo quell'azione e si torna al menu.
+- Se il punto di ripristino iniziale non riesce, lo script non si chiude più: ogni azione che modifica Windows chiede comunque consenso e punto di ripristino prima di partire.
+- Corretto il controllo "accesso negato" per i pulsanti protetti della barra delle applicazioni (Widget).
+- Il controllo aggiornamenti riconosce le versioni a quattro numeri con hotfix (10.0.6.0 HF1 è più nuova di 10.0.6.0).
 ## 10.0.6.0 — 15 dicembre 2026
 
 ### Profilo PC: scegli processore e RAM

@@ -507,7 +507,7 @@ function Invoke-WinCaffeAdaptiveIoMenu {
     $plan = New-WinCaffeAdaptiveIoPlan -Hardware (Get-WinCaffeHardwareProfile)
     Show-WinCaffeAdaptiveIoPlan -Plan $plan
     if ($plan.Changes -eq 0) { Microsoft.PowerShell.Utility\Write-Host '  Il PC ha gia tutti i valori adatti al suo hardware.' -ForegroundColor Green; return }
-    if ((Microsoft.PowerShell.Utility\Read-Host '  Applicare il profilo su misura? (S/N)') -notin @('S', 's')) { Microsoft.PowerShell.Utility\Write-Host '  Nessuna modifica eseguita.' -ForegroundColor Yellow; return }
+    if ((Microsoft.PowerShell.Utility\Read-Host '  Applicare il profilo su misura?  [1] Si  [2] No') -ne '1') { Microsoft.PowerShell.Utility\Write-Host '  Nessuna modifica eseguita.' -ForegroundColor Yellow; return }
     $r = Invoke-WinCaffeAdaptiveIoApply -Plan $plan -ScriptPath $ScriptPath
     Microsoft.PowerShell.Utility\Write-Host ("`n  Applicate {0}, non riuscite {1}, gia corrette {2}." -f $r.Applied, $r.Failed, $r.Skipped) -ForegroundColor $(if ($r.Failed) { 'Yellow' } else { 'Green' })
     if ($r.Reboot) { Microsoft.PowerShell.Utility\Write-Host '  Alcune impostazioni (kernel in RAM, HAGS) diventano attive dopo il riavvio.' -ForegroundColor Yellow }
@@ -538,7 +538,7 @@ if ($Action -ne 'None' -and $MyInvocation.InvocationName -ne '.') {
             'Menu' { Invoke-WinCaffeAdaptiveIoMenu -ScriptPath $PSCommandPath }
             'RestoreMenu' {
                 Microsoft.PowerShell.Utility\Write-Host "`n  Ripristina i valori originali salvati prima del Turbo I/O adattivo." -ForegroundColor Cyan
-                if ((Microsoft.PowerShell.Utility\Read-Host '  Confermi? (S/N)') -in @('S', 's')) {
+                if ((Microsoft.PowerShell.Utility\Read-Host '  Confermi?  [1] Si  [2] No') -eq '1') {
                     $r = Invoke-WinCaffeAdaptiveIoRestore -ScriptPath $PSCommandPath
                     Microsoft.PowerShell.Utility\Write-Host ("  Ripristinati {0}, non riusciti {1}." -f $r.Restored, $r.Failed) -ForegroundColor $(if ($r.Failed) { 'Yellow' } else { 'Green' })
                     if ($r.Failed) { $code = 2 }
