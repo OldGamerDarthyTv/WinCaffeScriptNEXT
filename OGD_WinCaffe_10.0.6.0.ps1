@@ -1925,10 +1925,10 @@ if ('WinCaffeScriptTrace' -as [type]) { [WinCaffeScriptTrace]::Enqueue($__wcLine
 # End WinCaffe function trace
 [pscustomobject]@{
         Owner   = 'OldGamerDarthyTv'
-        Repo    = 'WinCaffeNEXT'
+        Repo    = 'WinCaffeScriptNEXT'
         Branch  = 'main'
-        ApiRoot = 'https://api.github.com/repos/OldGamerDarthyTv/WinCaffeNEXT'
-        HtmlRoot= 'https://github.com/OldGamerDarthyTv/WinCaffeNEXT'
+        ApiRoot = 'https://api.github.com/repos/OldGamerDarthyTv/WinCaffeScriptNEXT'
+        HtmlRoot= 'https://github.com/OldGamerDarthyTv/WinCaffeScriptNEXT'
     }
 }
 
@@ -2449,11 +2449,11 @@ $latest = Get-OgdLatestOfficialScript
     Write-Host "  Repo ufficiale: $((Get-OgdOfficialRepoMetadata).HtmlRoot)`n" -F DarkGray
 
     $prompt = if($displayState.Reason -in @('content-newer-repo','content-different')){
-        "  Scaricare il reupload piu recente anche se la versione e invariata? (S/N)"
+        "  Scaricare il reupload piu recente anche se la versione e invariata?  [1] Si  [2] No"
     } else {
-        "  Scaricare e aggiornare lo script dalla versione ufficiale disponibile? (S/N)"
+        "  Scaricare e aggiornare script e moduli dalla versione ufficiale?  [1] Si  [2] No"
     }
-    if((Read-Host $prompt) -notin @('S','s')){
+    if((Read-Host $prompt).Trim() -ne '1'){
         return
     }
 
@@ -2466,12 +2466,25 @@ $latest = Get-OgdLatestOfficialScript
         # GitHub + analisi sintattica PowerShell) e sostituzione atomica con copia .bak. Un download
         # interrotto non puo piu troncare lo script in esecuzione o quello installato.
         $verifiedScript = Get-OgdVerifiedDownload -Uri $latest.DownloadUrl -ExpectedGitBlobSha $latest.Sha
+        $verifiedModules = @()
         try {
+            # 10.0.6.0: anche i moduli in scripts\ vengono scaricati e verificati TUTTI prima di
+            # sostituire qualsiasi file. Uno script nuovo con moduli vecchi si fermerebbe all'avvio.
+            $verifiedModules = @(Get-OgdOfficialRepoModuleDownloads)
             foreach($dest in @($destinations | Select-Object -Unique)){
+                $destRoot = Split-Path $dest -Parent
+                foreach($module in $verifiedModules){
+                    $moduleDest = Join-Path $destRoot $module.RelativePath
+                    if($module.OnlyIfMissing -and (Test-Path -LiteralPath $moduleDest)){ continue }
+                    Install-OgdVerifiedFile -SourcePath $module.TempPath -Destination $moduleDest
+                }
                 Install-OgdVerifiedFile -SourcePath $verifiedScript -Destination $dest
-                Write-Host "  ✓ Script aggiornato: $dest" -F Green
+                Write-Host "  ✓ Script e moduli aggiornati: $dest" -F Green
             }
-        } finally { Remove-Item -LiteralPath $verifiedScript -Force -ErrorAction SilentlyContinue }
+        } finally {
+            Remove-Item -LiteralPath $verifiedScript -Force -ErrorAction SilentlyContinue
+            foreach($module in $verifiedModules){ Remove-Item -LiteralPath $module.TempPath -Force -ErrorAction SilentlyContinue }
+        }
 
         $repo = Get-OgdOfficialRepoMetadata
         $timerFailures = 0
@@ -2529,24 +2542,50 @@ function Get-OgdGitBlobSha {
 }
 
 function Get-OgdVerifiedDownload {
-    param([Parameter(Mandatory)][string]$Uri, [Parameter(Mandatory)][string]$ExpectedGitBlobSha)
+    param([Parameter(Mandatory)][string]$Uri, [Parameter(Mandatory)][string]$ExpectedGitBlobSha, [switch]$SkipParse)
     if($Uri -notmatch '^https://raw\.githubusercontent\.com/'){ throw "Origine download non ammessa: $Uri" }
     if($ExpectedGitBlobSha -notmatch '^[0-9a-fA-F]{40}$'){ throw 'Impronta del file ufficiale assente o non valida.' }
-    $temp = Join-Path ([IO.Path]::GetTempPath()) ("wincaffe-update-" + [guid]::NewGuid().ToString('N') + ".ps1")
+    $extension = [IO.Path]::GetExtension(([uri]$Uri).AbsolutePath); if(-not $extension){ $extension = '.ps1' }
+    $temp = Join-Path ([IO.Path]::GetTempPath()) ("wincaffe-update-" + [guid]::NewGuid().ToString('N') + $extension)
     try {
         Invoke-WebRequest -Uri $Uri -OutFile $temp -UseBasicParsing -TimeoutSec 60 -EA Stop
         $bytes = [IO.File]::ReadAllBytes($temp)
         if($bytes.Length -eq 0){ throw 'File scaricato vuoto.' }
         $actual = Get-OgdGitBlobSha -Bytes $bytes
         if($actual -ne $ExpectedGitBlobSha.ToLowerInvariant()){ throw "Impronta non corrispondente (atteso $ExpectedGitBlobSha, ottenuto $actual): download incompleto o alterato." }
-        $tokens = $null; $parseErrors = $null
-        [void][System.Management.Automation.Language.Parser]::ParseFile($temp, [ref]$tokens, [ref]$parseErrors)
-        if($parseErrors -and $parseErrors.Count -gt 0){ throw "Lo script scaricato contiene $($parseErrors.Count) errori di sintassi." }
+        if(-not $SkipParse){
+            $tokens = $null; $parseErrors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($temp, [ref]$tokens, [ref]$parseErrors)
+            if($parseErrors -and $parseErrors.Count -gt 0){ throw "Lo script scaricato contiene $($parseErrors.Count) errori di sintassi." }
+        }
         return $temp
     } catch {
         Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue
         throw
     }
+}
+
+# 10.0.6.0: scarica dal repository ufficiale tutti i file elencati in $script:OgdRequiredModules,
+# ognuno verificato con l'impronta Git dichiarata da GitHub. Se uno manca o non torna, non restituisce
+# niente (e cancella i temporanei): l'aggiornamento si ferma senza toccare i file installati.
+function Get-OgdOfficialRepoModuleDownloads {
+    $repo = Get-OgdOfficialRepoMetadata
+    $headers = @{ 'User-Agent' = 'OGD-WinCaffe-Updater' }
+    $result = New-Object System.Collections.Generic.List[object]
+    try {
+        foreach($relative in @($script:OgdRequiredModules)){
+            $apiPath = $relative -replace '\\','/'
+            $encoded = (($apiPath -split '/') | ForEach-Object { [uri]::EscapeDataString($_) }) -join '/'
+            $info = Invoke-RestMethod -Uri "$($repo.ApiRoot)/contents/${encoded}?ref=$($repo.Branch)" -Headers $headers -TimeoutSec 30 -EA Stop
+            if($info.type -ne 'file'){ throw "file non trovato nel repository: $apiPath" }
+            $temp = Get-OgdVerifiedDownload -Uri ([string]$info.download_url) -ExpectedGitBlobSha ([string]$info.sha) -SkipParse:($apiPath -notlike '*.ps1')
+            [void]$result.Add([pscustomobject]@{ RelativePath = $relative; TempPath = $temp; OnlyIfMissing = ($relative -eq 'VERSION.json') })
+        }
+    } catch {
+        foreach($module in $result){ Remove-Item -LiteralPath $module.TempPath -Force -ErrorAction SilentlyContinue }
+        throw "Moduli dello script non scaricati: $($_.Exception.Message)"
+    }
+    return $result.ToArray()
 }
 
 function Install-OgdVerifiedFile {
@@ -2607,7 +2646,7 @@ function Get-OgdNetworkConsent {
     return $ok
 }
 
-if (Get-OgdNetworkConsent -Purpose 'controllo aggiornamenti dello script' -Destination 'api.github.com (repository ufficiale WinCaffeNEXT)') {
+if (Get-OgdNetworkConsent -Purpose 'controllo aggiornamenti dello script' -Destination 'api.github.com (repository ufficiale WinCaffeScriptNEXT)') {
     Invoke-OgdOfficialRepoUpdateCheck -CurrentVersion $currentVersion -InstalledScript $installedScript
 }
 

@@ -41,6 +41,15 @@
 - Il punto di ripristino viene creato con l'API di Windows e poi verificato.
 - Se Windows rifiuta l'API all'inizio, lo script fa un solo tentativo con il metodo CIM.
 
+### Aggiornamento automatico
+- Il controllo aggiornamenti ora legge da **questo repository** (WinCaffeScriptNEXT).
+- Oltre allo script, aggiorna anche i **moduli** della cartella `scripts`.
+- Ogni file viene scaricato e verificato con l'impronta di GitHub **prima** di sostituirne uno. Se un file manca o non corrisponde, non cambia nulla.
+- Di ogni file sostituito resta una copia `.bak`.
+- Il tuo `VERSION.json` non viene sovrascritto.
+- Conferma numerata: [1] Sì, [2] No.
+- Si collega a internet solo con il tuo consenso.
+
 ### Nel repository
 - Lo script ora si chiama `OGD_WinCaffe_10.0.6.0.ps1` e sostituisce `OGD_WinCaffe_10.0.0.ps1`. La versione precedente resta nella cronologia di GitHub.
 - Aggiunti i moduli che servono allo script (cartella `scripts`), `VERSION.json` e `OGD_Timer_0.5ms.ps1`.

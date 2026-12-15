@@ -51,6 +51,9 @@ Si apre una piccola finestra con pulsanti: scegli il tuo processore e la tua RAM
 ### 🛡️ Sicurezza
 - **Punto di ripristino** creato con l'API di Windows e verificato. Se Windows la rifiuta all'inizio, lo script prova una sola volta con CIM.
 - Ogni modifica chiede conferma con menu numerati (`[1]` Sì, `[2]` No).
+- **Aggiornamento automatico** da questo repository, solo con il tuo consenso:
+  - aggiorna lo script e anche i moduli della cartella `scripts`;
+  - verifica ogni file prima di sostituirlo e lo sostituisce solo se tutti i file sono arrivati integri.
 
 ---
 
