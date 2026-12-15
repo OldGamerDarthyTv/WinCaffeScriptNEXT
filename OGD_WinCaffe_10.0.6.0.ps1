@@ -73,7 +73,7 @@ param(
 $script:OgdRequiredModules = @(
     'scripts\WinCaffe.Trace.ps1','scripts\WinCaffe.Safety.ps1','scripts\WinCaffe.RestorePoint.ps1',
     'scripts\WinCaffe.FeatureControl.Core.ps1','scripts\Core\WinCaffe.RuntimeSupport.cs',
-    'scripts\Core\Ogd.ProfileRouting.ps1','scripts\Profiles\Ogd.Laptop.ps1','scripts\WinCaffe.AdaptiveIo.ps1','scripts\WinCaffe.HardwareProfile.ps1','VERSION.json')
+    'scripts\Core\Ogd.ProfileRouting.ps1','scripts\Profiles\Ogd.Laptop.ps1','scripts\WinCaffe.AdaptiveIo.ps1','scripts\WinCaffe.HardwareProfile.ps1','scripts\Core\WinCaffe.RestorePointHelper.exe','VERSION.json')
 function Write-OgdConsoleFailure {
     param([System.Management.Automation.ErrorRecord]$Failure, [string]$LogDirectory = '')
     if(-not $LogDirectory){ $LogDirectory = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'OGD Productions\WinCaffeNext\logs' }
@@ -108,7 +108,7 @@ if($script:OgdMissingModules.Count){
 function Unblock-OgdPackageFiles {
     param([Parameter(Mandatory)][string]$Root)
     $count = 0
-    $candidates = @(Get-ChildItem -LiteralPath (Join-Path $Root 'scripts') -Recurse -File -Include '*.ps1','*.psm1','*.psd1','*.cs' -ErrorAction SilentlyContinue)
+    $candidates = @(Get-ChildItem -LiteralPath (Join-Path $Root 'scripts') -Recurse -File -Include '*.ps1','*.psm1','*.psd1','*.cs','*.exe' -ErrorAction SilentlyContinue)
     $timer = Join-Path $Root 'OGD_Timer_0.5ms.ps1'
     if (Test-Path -LiteralPath $timer -PathType Leaf) { $candidates += Get-Item -LiteralPath $timer }
     foreach ($candidate in $candidates) {

@@ -50,6 +50,14 @@
 - Conferma numerata: [1] Sì, [2] No.
 - Si collega a internet solo con il tuo consenso.
 
+### Punto di ripristino con il PowerShell del Microsoft Store
+- Il PowerShell 7 del Microsoft Store è un'app "impacchettata". Ripristino configurazione di sistema rifiuta le sue richieste, anche da amministratore ("Accesso negato" / "servizio disabilitato").
+- Nuovo helper `scripts\Core\WinCaffe.RestorePointHelper.exe`:
+  - è un programma autonomo, non serve installare .NET;
+  - crea il punto con l'API di Windows e lo verifica.
+- Il sorgente è in `tools\RestorePointHelper` e lo puoi ricompilare tu con `dotnet publish`.
+- Se l'helper manca, lo script usa i metodi di prima.
+
 ### Copia scaricata da GitHub
 - Windows segna i file dello ZIP come "provenienti da Internet". Con il criterio standard (RemoteSigned) PowerShell rifiutava i moduli con l'errore "non è firmato digitalmente".
 - Ora lo script toglie quel segno solo ai propri file (cartella `scripts` e timer) e parte normalmente.

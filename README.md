@@ -86,7 +86,10 @@ OGD_WinCaffe_10.0.6.0.ps1     ← lo script
 VERSION.json
 OGD_Timer_0.5ms.ps1
 scripts\                      ← moduli (sicurezza, punto di ripristino, profilo PC, ...)
+scripts\Core\WinCaffe.RestorePointHelper.exe   ← crea e verifica il punto di ripristino
+tools\RestorePointHelper\     ← sorgente C# dell'helper (facoltativo)
 ```
+L'helper serve perché Windows rifiuta i punti di ripristino chiesti dal PowerShell del Microsoft Store.
 Se manca qualcosa, lo script si ferma all'avvio e dice quale file manca.
 
 > ℹ️ Windows segna i file scaricati come "provenienti da Internet". Lo script toglie da solo questo segno ai propri moduli.

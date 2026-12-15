@@ -26,6 +26,10 @@ if ('WinCaffeScriptTrace' -as [type]) { [WinCaffeScriptTrace]::Enqueue($__wcLine
 }
 # End WinCaffe function trace
 $script:WinCaffeSafetyModuleRoot=$PSScriptRoot
+# NET11 BUILD_PROVA_01: helper C# del punto di ripristino (sorgente in tools\RestorePointHelper). Il PowerShell 7
+# del Microsoft Store e un processo impacchettato e Ripristino configurazione di sistema lo rifiuta; l helper e un
+# normale programma desktop. Variabile d ambiente perche la creazione gira in un runspace separato (niente $PSScriptRoot).
+if(-not $env:WINCAFFE_RESTORE_HELPER){$env:WINCAFFE_RESTORE_HELPER=Join-Path $PSScriptRoot 'Core\WinCaffe.RestorePointHelper.exe'}
 if(-not (Get-Variable WinCaffeSafetyDepth -Scope Global -ErrorAction SilentlyContinue)){$global:WinCaffeSafetyDepth=0}
 if(-not (Get-Variable WinCaffeMutationFailures -Scope Global -ErrorAction SilentlyContinue)){$global:WinCaffeMutationFailures=0}
 if(-not (Get-Variable WinCaffeRecoveryDepth -Scope Global -ErrorAction SilentlyContinue)){$global:WinCaffeRecoveryDepth=0}
@@ -304,13 +308,56 @@ public static class WinCaffeSrClient
 }
 '@ -ErrorAction Stop
 }
+function Get-WinCaffeRestorePointHelperPath {
+    $path=[string]$env:WINCAFFE_RESTORE_HELPER
+    if($path -and (Test-Path -LiteralPath $path -PathType Leaf)){return $path}
+    return $null
+}
+# Avvia l helper C# e restituisce ExitCode + la riga JSON che stampa. $null se l helper non c e (copie vecchie):
+# in quel caso si usano i metodi in-process di prima.
+function Invoke-WinCaffeRestorePointHelperExe {
+    param([Parameter(Mandatory)][string[]]$Arguments)
+    $path=Get-WinCaffeRestorePointHelperPath
+    if(-not $path){return $null}
+    $psi=[Diagnostics.ProcessStartInfo]::new($path)
+    foreach($argument in $Arguments){$psi.ArgumentList.Add($argument)}
+    $psi.UseShellExecute=$false;$psi.CreateNoWindow=$true
+    $psi.RedirectStandardOutput=$true;$psi.RedirectStandardError=$true
+    $psi.StandardOutputEncoding=[Text.UTF8Encoding]::new($false)
+    $process=[Diagnostics.Process]::Start($psi)
+    try {
+        $errorTask=$process.StandardError.ReadToEndAsync()
+        $stdout=$process.StandardOutput.ReadToEnd()
+        $process.WaitForExit()
+        $stderr=[string]$errorTask.Result
+        $line=@($stdout -split "`r?`n"|Where-Object{$_.TrimStart().StartsWith('{')})|Select-Object -Last 1
+        if(-not $line){throw ('RestoreHelperNoOutput: l helper del punto di ripristino non ha risposto (codice '+$process.ExitCode+'). '+$stderr.Trim())}
+        return [pscustomobject]@{ExitCode=$process.ExitCode;Data=($line|ConvertFrom-Json -ErrorAction Stop)}
+    } finally {$process.Dispose()}
+}
 function Find-WinCaffeRestorePoint {
     param([Parameter(Mandatory)][string]$Description,[long]$SequenceNumber=0)
+    $helperArgs=@('find','--description',$Description)
+    if($SequenceNumber -gt 0){$helperArgs+=@('--sequence',[string]$SequenceNumber)}
+    $helper=Invoke-WinCaffeRestorePointHelperExe -Arguments $helperArgs
+    if($null -ne $helper){
+        if(-not $helper.Data.Ok){throw ('RestoreQueryFailed: '+[string]$helper.Data.Message)}
+        return @(@($helper.Data.Points)|Where-Object{$null -ne $_}|ForEach-Object{[pscustomobject]@{Description=[string]$_.Description;SequenceNumber=[long]$_.SequenceNumber;CreationTime=[string]$_.CreationTime}})
+    }
     # CIM (non i vecchi cmdlet WMI): unico elenco pubblico dei punti di ripristino offerto da Windows.
     @(Get-CimInstance -Namespace root/default -ClassName SystemRestore -ErrorAction Stop|Where-Object { $_.Description -eq $Description -and ($SequenceNumber -le 0 -or [long]$_.SequenceNumber -eq $SequenceNumber) })
 }
 function New-WinCaffeNativeRestorePoint {
     param([Parameter(Mandatory)][string]$Description)
+    $helper=Invoke-WinCaffeRestorePointHelperExe -Arguments @('create','--description',$Description)
+    if($null -ne $helper){
+        if($helper.Data.Ok -and [long]$helper.Data.Sequence -gt 0){return [long]$helper.Data.Sequence}
+        $message=[string]$helper.Data.Code+': '+[string]$helper.Data.Message
+        Initialize-WinCaffeRestorePointNative
+        # Codice 10 = BEGIN rifiutato: Windows non ha creato nulla, quindi il ripiego CIM resta sicuro.
+        if($helper.ExitCode -eq 10){throw [WinCaffeSrBeginFailedException]::new($message)}
+        throw $message
+    }
     Initialize-WinCaffeRestorePointNative
     return [long][WinCaffeSrClient]::Create($Description)
 }
@@ -355,7 +402,7 @@ function Invoke-WinCaffeRestorePointWorker {
     param([Parameter(Mandatory)][string]$Description,[Parameter(Mandatory)][int]$LimitSeconds)
     Initialize-WinCaffeRestorePointNative
     $state=[Management.Automation.Runspaces.InitialSessionState]::CreateDefault()
-    foreach($name in 'Initialize-WinCaffeRestorePointNative','Find-WinCaffeRestorePoint','New-WinCaffeNativeRestorePoint','New-WinCaffeCimRestorePoint','Invoke-WinCaffeRestorePointCreation'){
+    foreach($name in 'Initialize-WinCaffeRestorePointNative','Get-WinCaffeRestorePointHelperPath','Invoke-WinCaffeRestorePointHelperExe','Find-WinCaffeRestorePoint','New-WinCaffeNativeRestorePoint','New-WinCaffeCimRestorePoint','Invoke-WinCaffeRestorePointCreation'){
         $state.Commands.Add([Management.Automation.Runspaces.SessionStateFunctionEntry]::new($name,(Get-Command $name -CommandType Function -ErrorAction Stop).Definition))
     }
     $worker=[powershell]::Create($state)
