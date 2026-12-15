@@ -50,6 +50,10 @@
 - Conferma numerata: [1] Sì, [2] No.
 - Si collega a internet solo con il tuo consenso.
 
+### Copia scaricata da GitHub
+- Windows segna i file dello ZIP come "provenienti da Internet". Con il criterio standard (RemoteSigned) PowerShell rifiutava i moduli con l'errore "non è firmato digitalmente".
+- Ora lo script toglie quel segno solo ai propri file (cartella `scripts` e timer) e parte normalmente.
+
 ### Nel repository
 - Lo script ora si chiama `OGD_WinCaffe_10.0.6.0.ps1` e sostituisce `OGD_WinCaffe_10.0.0.ps1`. La versione precedente resta nella cronologia di GitHub.
 - Aggiunti i moduli che servono allo script (cartella `scripts`), `VERSION.json` e `OGD_Timer_0.5ms.ps1`.

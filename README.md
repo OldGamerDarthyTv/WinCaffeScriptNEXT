@@ -89,6 +89,13 @@ scripts\                      ← moduli (sicurezza, punto di ripristino, profil
 ```
 Se manca qualcosa, lo script si ferma all'avvio e dice quale file manca.
 
+> ℹ️ Windows segna i file scaricati come "provenienti da Internet". Lo script toglie da solo questo segno ai propri moduli.
+> Se PowerShell blocca comunque lo script principale, sbloccalo così:
+> ```powershell
+> Get-ChildItem -Recurse | Unblock-File
+> ```
+> Il comando va eseguito nella cartella estratta.
+
 ### Avvio
 Apri **PowerShell 7 come amministratore** nella cartella estratta:
 ```powershell

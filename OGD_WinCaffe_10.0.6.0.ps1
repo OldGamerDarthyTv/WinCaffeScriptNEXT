@@ -101,7 +101,30 @@ if($script:OgdMissingModules.Count){
     if(-not [Console]::IsInputRedirected){ [void](Microsoft.PowerShell.Utility\Read-Host "`n  Premi INVIO per chiudere") }
     exit 2
 }
-
+# 10.0.6.0: copia scaricata da GitHub (ZIP). Windows segna i file come "provenienti da Internet" e, con il
+# criterio RemoteSigned, PowerShell rifiuta i moduli non firmati anche se lo script principale e gia partito.
+# Lo script principale e in esecuzione, quindi l'utente lo ha gia accettato: si toglie il segno solo ai file
+# del pacchetto (cartella scripts e timer) accanto a questo script. Le copie installate dal setup non hanno il segno.
+function Unblock-OgdPackageFiles {
+    param([Parameter(Mandatory)][string]$Root)
+    $count = 0
+    $candidates = @(Get-ChildItem -LiteralPath (Join-Path $Root 'scripts') -Recurse -File -Include '*.ps1','*.psm1','*.psd1','*.cs' -ErrorAction SilentlyContinue)
+    $timer = Join-Path $Root 'OGD_Timer_0.5ms.ps1'
+    if (Test-Path -LiteralPath $timer -PathType Leaf) { $candidates += Get-Item -LiteralPath $timer }
+    foreach ($candidate in $candidates) {
+        try {
+            if (Get-Item -LiteralPath $candidate.FullName -Stream 'Zone.Identifier' -ErrorAction SilentlyContinue) {
+                Unblock-File -LiteralPath $candidate.FullName -ErrorAction Stop
+                $count++
+            }
+        } catch {}
+    }
+    return $count
+}
+$script:OgdUnblockedFiles = Unblock-OgdPackageFiles -Root $PSScriptRoot
+if ($script:OgdUnblockedFiles -gt 0) {
+    Microsoft.PowerShell.Utility\Write-Host "  WinCaffe NEXT: sbloccati $($script:OgdUnblockedFiles) moduli scaricati da Internet (copia da GitHub)." -ForegroundColor DarkGray
+}
 
 # WinCaffe system-change preflight v1
 
