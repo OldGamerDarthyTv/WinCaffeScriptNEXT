@@ -1,120 +1,113 @@
-# ☕ OGD WINCAFFÈ BOOSTER — CONSOLE ENGINE
-### *Suite Professionale PowerShell per Ottimizzazione Kernel, DPC Latency & Gaming*
-**Versione Script:** `10.0.2.5` ➔ `10.0.3.0HF1`  
+# ☕ OGD WINCAFFÈ NEXT — CONSOLE ENGINE
+### *Suite PowerShell per ottimizzare Windows 11 per il gaming: I/O, CPU, Gaming e Stabilità*
+**Versione script:** `10.0.5.0 Build 1` ➔ **`10.0.6.0`**  
 **Autore:** Luigi Sestili Spurio — **#OGD Productions** *(OldGamerDarthy)*  
-**Co-sviluppato con:** Antigravity (Google DeepMind)  
 **Licenza:** GNU General Public License v3.0  
-**Repository Ufficiale:** [https://github.com/OldGamerDarthyTv/WinCaffeNEXT](https://github.com/OldGamerDarthyTv/WinCaffeNEXT)  
+**Repository:** [https://github.com/OldGamerDarthyTv/WinCaffeScriptNEXT](https://github.com/OldGamerDarthyTv/WinCaffeScriptNEXT)  
+**Novità complete:** [CHANGELOG.md](CHANGELOG.md)
 
 ---
 
 ```
    ( (           +-----------------------------------------------------------+
-    ) )          |        OGD WINCAFFÈ BOOSTER — CONSOLE ENGINE              |
+    ) )          |        OGD WINCAFFÈ NEXT — CONSOLE ENGINE                 |
   .........      |      "Il motore kernel e tweaking per il tuo PC"          |
   | #OGD  |]     +-----------------------------------------------------------+
-  \       /      |       EDIZIONE 10.0.3.0HF1 — MENU 100% NUMERATI           |
+  \       /      |       EDIZIONE 10.0.6.0 — PROFILO PC CPU + RAM            |
    ~~~~~~~       +-----------------------------------------------------------+
 ```
 
 ---
 
-## 🌟 1. IL MOTORE CONSOLE: MASSIMA POTENZA E CONTROLLO DIRETTO
+## ⚡ 1. NOVITÀ DELLA 10.0.6.0
 
-**OGD WinCaffè Console Engine (`10.0.3.0HF1`)** è lo strumento PowerShell avanzato progettato per intervenire in profondità sull'ecosistema **Windows 10 e Windows 11**. 
+### 🖥️ Profilo PC: scegli processore e RAM con un clic
+Si apre una piccola finestra con pulsanti: scegli il tuo processore e la tua RAM e premi **Conferma**. Non devi scrivere nulla.
 
-Nato dall'esperienza di **OldGamerDarthy (#OGD Productions)**, lo script opera a livello di sottosistemi kernel, scheduler multimediale MMCSS, gestione interrupt IRQ/MSI, power plan dinamici, caching filesystem I/O e telemetria, fornendo al gamer e al power user uno strumento chirurgico, affidabile e trasparente.
+| Marca | Famiglie supportate |
+|---|---|
+| **Intel** | Pentium 4 / D / Core 2 (2001-2008) · Core i3/i5/i7/i9 1ª–11ª gen (2008-2021) · Core 12ª–14ª gen ibride (2021-2024) · **Core Ultra 5 / 7 / 9** (2023-oggi) |
+| **AMD** | Athlon / Athlon 64 / Phenom / FX (2001-2016) · Ryzen 1000–9000 · **Ryzen X3D** · **Threadripper fino a 32 core e oltre** |
 
----
+- **Solo la RAM compatibile:** DDR / DDR2, DDR3, DDR4, DDR5 a seconda del processore. Per esempio Core Ultra propone solo DDR5. Se il tipo possibile è uno solo, viene scelto da solo.
+- **Ti fa vedere cosa rileva Windows** (modello, core, thread, GB e tipo di RAM), ma decidi sempre tu.
+- **Si ricorda la scelta.** La cambi quando vuoi da `[F] → [8]`.
 
-## ⚡ 2. LE GRANDI NOVITÀ DI WINCAFFÈ CONSOLE `10.0.3.0HF1`
+### 🚀 Menu FILE I/O `[F]` rifatto e Turbo su misura
+```
+  [1] Turbo su misura        [5] HDD
+  [2] Adattivo               [6] Svuota RAM
+  [3] Ripristina adattivo    [7] Ripristino default (anche CPU)
+  [4] ReTrim                 [8] Cambia profilo PC
+  [0] Torna
+```
+- Il **Turbo** si adatta al profilo PC scelto:
+  - Parcheggio dei core e boost vengono regolati per la famiglia, solo con l'alimentatore collegato.
+  - Sui **Ryzen X3D** il parcheggio resta attivo, perché il driver 3D V-Cache lo usa per scegliere i core giusti.
+  - Su **Intel ibride e Core Ultra** il parcheggio è lasciato a Thread Director.
+- Il kernel viene tenuto in RAM solo con **DDR4/DDR5 da almeno 16 GB**.
+- Il **Ripristino default** rimette anche parcheggio dei core e boost com'erano prima.
 
-Questa nuova versione Hotfix 1 della linea 10.0.3.0 introduce modifiche determinanti nate direttamente dal banco di prova su hardware reale e dai feedback della community:
-
-### 🔢 1. Menu 100% Numerati con Interfaccia e Ordine Intatti
-- **Layout Originale Preservato:** Mantenuta fedelmente la celebre interfaccia originale a due colonne (`CORE PROFILES` a sinistra, `TOOLS AND HARDWARE MODULES` a destra, con pannello operativo sotto) senza alcuna alterazione visiva.
-- **Ordine Rigorosamente Invariato:** Ogni voce rispetta l'identica posizione originaria.
-- **Addio Lettere Sparse:** Le opzioni ora usano una sequenza numerica ordinata e intuitiva da `[1]` a `[31]`, con `[0]` per Uscita/Indietro.
-- **Retrocompatibilità Totale:** Il motore accetta in modo trasparente sia i nuovi numeri sia le vecchie lettere (`[A]`, `[F]`, `[U]`, `[W]`, `[J]`, `[O]`, `[G]`, `[R]`, ecc.) per chi è abituato ai comandi storici.
-
-### 🛡️ 2. Sblocco Limite Punti di Ripristino al Primo Avvio
-- **Risoluzione Errore Ripristino:** In Windows, una policy di frequenza standard (`SystemRestorePointCreationFrequency` impostata a 1440 minuti / 24 ore) bloccava la creazione di punti di ripristino ravvicinati.
-- **Sblocco Automatico & VSS:** WinCaffè imposta silenziosamente il valore a `0`, attiva il servizio Copia Shadow (VSS) e assicura la protezione sul disco di sistema `C:\`.
-- **Trasparenza & Notifica:** All'avvio una notifica chiara avvisa dello sblocco del limite. Nel menu `[9] RESET & GESTIONE RIPRISTINO` l'utente ha la facoltà di consultare lo stato e **riattivare il limite predefinito a 24 ore** con un semplice clic se desiderato.
-
-### 🎬 3. Nuovo Splash Screen Veloce, Compatto e Sempre Skippabile
-- **Rimossa la vecchia pioggia Matrix:** Rallentava l'avvio della console.
-- **Nuovo Box ASCII Veloce (1.5s):** Elegante logo OGD a tazzina con palette Dark Espresso & Caramel Gold.
-- **Sempre Skippabile:** Basta premere `INVIO` o qualsiasi tasto per saltare istantaneamente l'animazione ed entrare nel menu.
-
-### 🎮 4. Risoluzione Definitiva Crash su Euro Truck Simulator 2 (ETS2)
-- **Paging Executive Elastico:** La chiave `DisablePagingExecutive = 1` viene attivata **SOLO se la RAM è $\ge$ 32 GB**. Su configurazioni con 16 GB di RAM viene forzata a `0` per prevenire la saturazione del non-paged pool e crash Out-Of-Memory durante lo streaming di modelli e texture Prism3D.
-- **Salvaguardia Driver NVIDIA GeForce RTX (Serie 30 / 40 / 50):** Rimosse le vecchie chiavi legacy di registro `PowerMizerLevel = 1` e `PerfLevelSrc = 0x2222`. Su schede RTX moderne con GPU Boost 5.0 queste chiavi causavano timeout del driver e l'errore `DXGI_ERROR_DEVICE_REMOVED`.
-- **MMCSS Clock Rate Certificato a 10000 (1 ms):** Riportato a `10000` per `Games` e `Pro Audio`, eliminando il tweak non standard `2710` responsabile di micro-stutter con l'engine audio FMOD.
-- **Protezione CPU AMD Single-CCD:** Salvaguardia di processori come Ryzen 5 7600 evitando logiche di core parking non idonee.
-
-### 🤫 5. Rilevamento Silenzioso e Trasparente all'Avvio
-- Nessun prompt interattivo o domanda bloccante: modello di CPU, GPU, RAM totale, chassis (Desktop vs Laptop) e versione di Windows vengono identificati all'istante in background.
-
-### 🤝 6. Ringraziamento Speciale a Lorenzo
-- Un ringraziamento ufficiale a **Lorenzo**, inserito nei crediti della console e dell'applicazione, per il prezioso testing su Ryzen 7600 + RTX 4060 Ti che ha permesso l'identificazione e la risoluzione di questi problemi.
+### 🛡️ Sicurezza
+- **Punto di ripristino** creato con l'API di Windows e verificato. Se Windows la rifiuta all'inizio, lo script prova una sola volta con CIM.
+- Ogni modifica chiede conferma con menu numerati (`[1]` Sì, `[2]` No).
 
 ---
 
-## 📋 3. MAPPA COMPLETA DEI 31 MODULI GUIDATI
+## 📋 2. MENU PRINCIPALE
 
 ```
-====================================================================================================
-                        MENU PRINCIPALE CONSOLE — OGD WINCAFFÈ 10.0.3.0HF1                         
-====================================================================================================
-   CORE PROFILES (Ottimizzazioni di Sistema)        |  TOOLS AND HARDWARE MODULES                   
----------------------------------------------------+------------------------------------------------
-   [1]  WinCaffe 4.3.2 ALL GAMES (Classico)        |  [17] Diagnostic & Performance Test           
-   [2]  WinCaffe 25H2 GAMING OPTIMIZER             |  [18] USB Polling & Input Lag Optimizer       
-   [3]  WinCaffe ULTIMATE OPTIMIZER                |  [19] GPU Driver Cleaner & Optimizer          
-   [4]  WinCaffe BALANCED (Uso Quotidiano)         |  [20] Storage & SSD / NVMe Accelerator        
-   [5]  WinCaffe NETWORK & LATENCY BOOST           |  [21] Network Adapter & TCP Optimizer         
-   [6]  WinCaffe VISUAL & DESKTOP BOOST            |  [22] Windows Telemetry & Privacy Cleaner     
-   [7]  WinCaffe AUDIO & MULTIMEDIA (MMCSS)        |  [23] CPU Affinity & Core Parking Engine      
-   [8]  WinCaffe MEMORY (RAM Clean & Standby)      |  [24] Memory Compressor & SuperFetch Manager   
-   [9]  WinCaffe RESET & GESTIONE RIPRISTINO       |  [25] Windows Update & Component Repair       
-   [10] WinCaffe BENCHMARK & STABILITY CHECK       |  [26] Gaming Services & Background Tasks      
-   [11] WinCaffe HARDWARE DETECT & INFO            |  [27] DirectPlay & Legacy Game Support        
-   [12] WinCaffe LAPTOP POWER & BATTERY PROFILE    |  [28] Visual Effects & Desktop Responsiveness 
-   [13] WinCaffe TIMER RES & SYSTEM CLOCK          |  [29] Security & Exploit Protection Tuning    
-   [14] WinCaffe GPU DEDICATED (NVIDIA / AMD)      |  [30] Game Bar & DVR Optimization             
-   [15] WinCaffe HYPER THREADING & SMT TUNER       |  [31] MSI Mode & Interrupt Affinity (IRQ)     
-   [16] WinCaffe REGISTRY DEFRAG & HEALTH          |                                                
----------------------------------------------------+------------------------------------------------
-   PANNELLO OPERATIVO:                                                                             
-   [0]  Esci dalla Console                         |  [C] Controlla Aggiornamenti Online GitHub     
-====================================================================================================
+  [1] LIGHT  [2] NORMALE  [3] AGGRESSIVO
+  [A] AGGRESSIVO GAMING (Light/Normale/Full)
+  [4] LAPTOP  [5] LAPTOP GAMING (Light/Normale/Alto/Ultra)
+  [7] EXPLORER  [8] INFO  [9] RESET
+  [F] FILE I/O  [U] WINGET  [W] WINREVIVE  [V] VIVETOOL
+  [G] NVIDIA  [L] DPC FIX  [P] NPU  [E] UNREAL ENGINE  [Y] TARGET WINDOWS
+  [C] CALL OF DUTY  [M] MOUSE  [D] DISCORD  [H] HOTFIX
 ```
 
 ---
 
-## 🚀 4. REQUISITI E AVVIO RAPIDO
+## 🚀 3. REQUISITI E AVVIO
 
-### Requisiti di Sistema:
-- **Windows 10 (64-bit)** o **Windows 11 (64-bit)** (compatibile fino a 24H2/25H2).
-- **PowerShell:** Funziona perfettamente sia su **Windows PowerShell 5.1** integrato sia su **PowerShell 7.x (pwsh)**.
-- **Privilegi di Amministratore:** Lo script richiede privilegi elevati per modificare chiavi di registro di sistema e gestire servizi kernel.
+### Requisiti
+- **Windows 11 (64-bit)**, consigliato 24H2 / 25H2.
+- **PowerShell 7.7** o successivo, anche quello del Microsoft Store. Windows PowerShell 5.1 **non** è supportato.
+- **Privilegi di amministratore.**
 
-### Come Avviare lo Script:
-1. **Tramite doppio clic rapido:** Fai doppio clic sul file `AVVIA_WINCAFFE_CONSOLE.cmd` incluso nel pacchetto.
-2. **Da terminale PowerShell (come Amministratore):**
-   ```powershell
-   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-   .\OGD_WinCaffe_10.0.3.0HF1.ps1
-   ```
-3. **Se WinCaffè è installato:** Digita semplicemente `wincaffe` in qualsiasi finestra PowerShell per avviare la console.
+### Cosa scaricare
+Scarica **tutto il repository** (pulsante verde **Code → Download ZIP**) ed estrailo in una cartella. Lo script ha bisogno dei file che gli stanno accanto:
+
+```
+OGD_WinCaffe_10.0.6.0.ps1     ← lo script
+VERSION.json
+OGD_Timer_0.5ms.ps1
+scripts\                      ← moduli (sicurezza, punto di ripristino, profilo PC, ...)
+```
+Se manca qualcosa, lo script si ferma all'avvio e dice quale file manca.
+
+### Avvio
+Apri **PowerShell 7 come amministratore** nella cartella estratta:
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\OGD_WinCaffe_10.0.6.0.ps1
+```
 
 ---
 
-## 🔒 5. SICUREZZA E BACKUP
-- **Punto di Ripristino Automatico:** All'inizio di ogni ottimizzazione viene generato un punto di ripristino di sistema completo.
-- **Ripristino Totale nel Menu [9]:** In caso di necessità, il modulo `[9] RESET` permette di ripristinare i valori predefiniti di Windows per rete, MMCSS, power plan, servizi e frequenza dei ripristini.
+## 🔒 4. SICUREZZA E BACKUP
+- **Punto di ripristino** prima delle ottimizzazioni.
+- **Ripristino** dai menu `[9] RESET` e `[F] → [7]`.
+- Le impostazioni CPU originali vengono salvate prima del Turbo e rimesse dal ripristino.
+
+> ⚠️ Il preset personale "OGD" è calibrato sul PC dell'autore (Intel Core Ultra 9 285K, RTX 5080, 32 GB DDR5). Non è un profilo universale.
+
+---
+
+## 🙏 Crediti
+- **Il Gentiluomo Digitale**: strumenti Explorer, Menu F8 e Dettagli errori (`scripts\Community\IlGentiluomoDigitale`, vedi `CREDITI-E-GUIDA.md`).
+- **Lorenzo**: test su Ryzen 7600 + RTX 4060 Ti.
 
 ---
 **OGD Productions — Luigi Sestili Spurio (OldGamerDarthy)**  
-*Supporto, guide e community Discord:* [https://discord.gg/9Dvr7wkafC](https://discord.gg/9Dvr7wkafC)  
+*Supporto, guide e community Discord:* [https://discord.gg/9Dvr7wkafC](https://discord.gg/9Dvr7wkafC)
